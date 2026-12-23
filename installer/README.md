@@ -3,12 +3,21 @@
 `Package.wxs` installs the published x64 or ARM64 payload for the current user.
 It creates one Start entry and one saved-session startup entry. The MSI owns
 Windows uninstall registration. User settings stay outside its install folder.
-Opening the MSI shows a license/setup page, progress, and a completion or error
-page. Successful interactive installation offers two independent, default-checked
-options: **Start after install** and **See the latest news**. Finish starts the
-installed app and/or opens its [GitHub Releases page](https://github.com/umbertotechnopreneur/thermalright-vibeware/releases?utm_source=thermalright-vibeware&utm_medium=installer&utm_campaign=release_news).
-The fixed UTM tags identify the installer link. Repair, removal, silent setup,
-cancellation and failed setup do not run these actions.
+The setup checks for shared .NET 10, Windows App Runtime 2 and Python 3 for the
+package architecture. With the user's consent, it installs missing components
+before the MSI. When a standalone MSI cannot verify a prerequisite, open the setup
+program to continue. Existing shared runtimes are reused.
+
+The checklist checks the runtime major version; this alone does not guarantee that
+the app works with every version in that series. The WinUI studio is built against
+Windows App SDK 2.6.4. The included theme modules require shared CPython 3.14.10
+or a later 3.14 patch for the package architecture; no separate pip installation
+is needed. Microsoft and Python downloads are available from the [Windows App SDK](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads),
+[.NET](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), and [Python](https://www.python.org/downloads/windows/) sites.
+
+Successful interactive installation offers **Start after install**, selected by
+default. Finish starts the installed app only when that option remains selected.
+Repair, removal, silent setup, cancellation and failed setup do not launch the app.
 
 Before install, repair or removal changes files, a native helper closes only
 verified Thermalright VibeWare processes. New studios support a normal installer exit;
@@ -48,7 +57,7 @@ Build from the current repository source with the existing Visual Studio C++
 tools. Restore missing dependencies from official sources. Never use an installed
 app, an older MSI or a release binary as the app payload.
 
-The preparation phase stages the pinned WiX 4.0.6 packages alongside the other
+The preparation phase stages the pinned WiX 5.0.2 tool, UI and .NET extensions alongside the other
 external inputs. Defender scans new archives and extracted files in staging.
 Packaging checks the result in the same PowerShell session. A failed, incomplete
 or unavailable scan stops preparation before the existing app is removed.
@@ -62,6 +71,7 @@ removal, upgrades, repair and rollback need further checks. See `cave.md`.
 References: [WiX UI](https://docs.firegiant.com/wix/tools/wixext/wixui/),
 [upgrade order](https://docs.firegiant.com/wix/schema/wxs/majorupgrade/),
 [service deletion](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-deleteservice).
-The completion page uses an original layout and WiX's supported overridable
-success sequence. I studied the upstream [4.0.6 ExitDialog](https://github.com/wixtoolset/wix/blob/v4.0.6/src/ext/UI/wixlib/ExitDialog.wxs)
-and [sequence rules](https://learn.microsoft.com/en-us/windows/win32/msi/installuisequence-table).
+The completion page uses WiX's overridable success sequence. The prerequisite
+and progress dialogs follow the project installer design.
+[WiX 5.0.2 ExitDialog](https://github.com/wixtoolset/wix/blob/v5.0.2/src/ext/UI/wixlib/ExitDialog.wxs) ·
+[Windows Installer UI sequence](https://learn.microsoft.com/en-us/windows/win32/msi/installuisequence-table)

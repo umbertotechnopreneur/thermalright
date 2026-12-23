@@ -1,7 +1,7 @@
 /* VBWR B
  *
  * Project: Thermalright VibeWare
- * Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+ * Repository: https://github.com/umbertotechnopreneur/thermalright
  * Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
  *
  * File: Program.cs
@@ -31,6 +31,8 @@ internal static partial class ThermalrightVibeWareCli
     /// <param name="args">Command-line arguments including the command name.</param>
     public static Task<int> RunAsync(string[] args)
     {
+        if (args is ["--lenna"]) return Task.FromResult(VibeKit.Terminal.LennaConsole.Run());
+
         try
         {
             var command = args.FirstOrDefault()?.ToLowerInvariant();
@@ -169,6 +171,7 @@ internal static partial class ThermalrightVibeWareCli
             Console.WriteLine("trv sensors --diagnose   Read once and print initialization failure details when present.");
             Console.WriteLine("trv sensors --all        Read the raw device and sensor tree once.");
             Console.WriteLine("trv help                 Show the commands available in this Linux stage.");
+            Console.WriteLine("trv --lenna              Show the Lenna calibration image.");
             Console.WriteLine("trv --stdio              JSON-lines engine v1 for studio themes, fonts, local preview and diagnostics. hello lists supported methods.");
             Console.WriteLine("Linux studio previews use Python/Skia and available kernel sensors. USB output, media sessions and audio remain unavailable.");
             return 0;
@@ -181,6 +184,7 @@ internal static partial class ThermalrightVibeWareCli
         commands.AddRow("trv discover / trv profiles", "List connected panels / supported geometries.");
         commands.AddRow("trv themes", "List installed Multimedia and OpenAI Codex themes from their folders.");
         commands.AddRow("trv fonts", "List installed monospace families available to the Python/Skia renderer.");
+        commands.AddRow("trv --lenna", "Show the Lenna calibration image.");
         commands.AddRow("trv codex status|prepare", "Check or prepare my optional Codex plugin. Trust its hooks in Codex.");
         commands.AddRow("trv diagnostics status|on|off|open", "Local diagnostics, on by default, capped at 512 KiB plus one backup.");
         commands.AddRow("trv sensors [--diagnose|--all]", "Read hardware once. --all returns the raw device/sensor tree; --diagnose prints initialization details. No audio or USB.");

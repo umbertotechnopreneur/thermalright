@@ -1,7 +1,7 @@
 /* VBWR B
  *
  * Project: Thermalright VibeWare
- * Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+ * Repository: https://github.com/umbertotechnopreneur/thermalright
  * Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
  *
  * File: SetupActions.cpp
@@ -433,7 +433,7 @@ std::optional<std::wstring> OwnedExecutable(const Scope& scope, const std::wstri
     if (!root || !StartsWithPath(path, *root)) { return std::nullopt; }
     const auto relative = path.substr(root->size() + 1);
     if (Equal(relative, L"ThermalrightVibeWare.exe") || Equal(relative, L"engine\\trv.exe")
-        || Equal(relative, L"engine\\ThermalrightVibeWare.Cli.exe") || Equal(relative, L"engine\\python\\python.exe")
+        || Equal(relative, L"engine\\python\\python.exe")
         || Equal(relative, L"engine\\python\\pythonw.exe")) {
         CheckNoReparse(path);
         return root;
@@ -527,7 +527,7 @@ std::vector<PROCESSENTRY32W> ProcessSnapshot() {
  * @param name Executable name or MSI property name used by this helper.
  */
 bool SeedName(const std::wstring& name) {
-    return Equal(name, L"ThermalrightVibeWare.exe") || Equal(name, L"trv.exe") || Equal(name, L"ThermalrightVibeWare.Cli.exe")
+    return Equal(name, L"ThermalrightVibeWare.exe") || Equal(name, L"trv.exe")
         || Equal(name, L"python.exe") || Equal(name, L"pythonw.exe");
 }
 
@@ -548,33 +548,6 @@ std::vector<Process> FindProcesses(const Scope& scope) {
         if (!root || !SameUser(process.get(), scope.user)) { continue; }
         const auto started = ProcessStart(process.get());
         selected.push_back(Process{ std::move(process), entry.th32ProcessID, started, path, Equal(path, Join(*root, L"ThermalrightVibeWare.exe")) });
-    }
-    // A WebView runtime can live outside our folder. Include only a live,
-    // retained parent/child chain of this user, with monotonically increasing
-    // creation times; never select the runtime by process name.
-    for (bool added = true; added;) {
-        added = false;
-        for (const auto& entry : entries) {
-            if (!SeedName(entry.szExeFile) && !Equal(entry.szExeFile, L"msedgewebview2.exe")) { continue; }
-            if (entry.th32ProcessID == GetCurrentProcessId()
-                || (scope.originalProcess && entry.th32ProcessID == GetProcessId(scope.originalProcess.get()))) { continue; }
-            if (std::any_of(selected.begin(), selected.end(), [&](const Process& item) { return item.id == entry.th32ProcessID; })) { continue; }
-            const auto parent = std::find_if(selected.begin(), selected.end(), [&](const Process& item) {
-                return item.id == entry.th32ParentProcessID && WaitForSingleObject(item.handle.get(), 0) == WAIT_TIMEOUT;
-            });
-            if (parent == selected.end()) { continue; }
-            const auto parentStart = parent->started;
-            Handle process(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, entry.th32ProcessID));
-            if (!process || WaitForSingleObject(process.get(), 0) != WAIT_TIMEOUT) { continue; }
-            const auto started = ProcessStart(process.get());
-            if (started < parentStart || !SameUser(process.get(), scope.user)) { continue; }
-            const auto path = ProcessPath(process.get());
-            const auto name = path.substr(path.find_last_of(L'\\') + 1);
-            if (!OwnedExecutable(scope, path) && !Equal(name, L"msedgewebview2.exe")) { continue; }
-            CheckNoReparse(path);
-            selected.push_back(Process{ std::move(process), entry.th32ProcessID, started, path, false });
-            added = true;
-        }
     }
     return selected;
 }

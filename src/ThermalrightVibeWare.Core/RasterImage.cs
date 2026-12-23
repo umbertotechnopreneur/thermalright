@@ -1,7 +1,7 @@
 /* VBWR B
  *
  * Project: Thermalright VibeWare
- * Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+ * Repository: https://github.com/umbertotechnopreneur/thermalright
  * Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
  *
  * File: RasterImage.cs

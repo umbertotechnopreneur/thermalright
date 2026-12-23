@@ -1,0 +1,288 @@
+<!-- VBWR B
+  Project: Thermalright VibeWare
+  Repository: https://github.com/umbertotechnopreneur/thermalright
+  Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
+
+  File: MainWindow.xaml
+  Purpose: Declares the native Windows studio and its preview, display, and sensor workspaces.
+
+  VibeWare: Human intent, AI execution, and plenty of tokens
+  Manifesto: https://umbertogiacobbi.biz/vibeware/manifesto
+
+  Created with AI: OpenAI Codex; native WinUI 3 presentation; 2026-12-02.
+  Human guidance: Umberto Giacobbi; migrate the Windows studio to WinUI 3 and retain the existing engine and settings.
+
+  Copyright (c) 2026 Umberto Giacobbi
+  SPDX-License-Identifier: MIT
+  VBWR E -->
+<Window
+    x:Class="ThermalrightVibeWare.WinUI.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="TermalRight VibeWare">
+    <Grid x:Name="RootGrid" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
+          Padding="22,12,22,8" RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Style="{ThemeResource TitleTextBlockStyle}" Text="TermalRight VibeWare"
+                           AutomationProperties.HeadingLevel="Level1"/>
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <TextBlock Text="By Umberto Giacobbi" VerticalAlignment="Center"/>
+                    <HyperlinkButton x:Name="AboutLink" Content="About" Padding="6,1"/>
+                </StackPanel>
+            </StackPanel>
+            <RadioButtons x:Name="AppearanceBox" Grid.Column="1" VerticalAlignment="Center" MaxColumns="3"
+                          AutomationProperties.Name="App and preview appearance">
+                <x:String>Auto</x:String>
+                <x:String>Light</x:String>
+                <x:String>Dark</x:String>
+            </RadioButtons>
+            <Image Grid.Column="2" Source="ms-appx:///Assets/vibeware-logo.png" Width="47" Height="47"
+                   Stretch="Uniform" VerticalAlignment="Center" AutomationProperties.Name="VibeWare"/>
+        </Grid>
+
+        <RadioButtons x:Name="WorkspaceTabs" Grid.Row="1" MaxColumns="2" SelectedIndex="0"
+                      AutomationProperties.Name="Studio workspace">
+            <x:String>Themes</x:String>
+            <x:String>Sensor Debug</x:String>
+        </RadioButtons>
+
+        <Grid Grid.Row="2">
+            <Grid x:Name="ThemesWorkspace" ColumnSpacing="18">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="CatalogColumn" Width="236"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Grid RowSpacing="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Theme library" Style="{ThemeResource SubtitleTextBlockStyle}"
+                                   AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center"/>
+                        <Button x:Name="ReloadCatalogButton" Grid.Column="1" AutomationProperties.Name="Reload theme library"
+                                ToolTipService.ToolTip="Reload theme library">
+                            <SymbolIcon Symbol="Refresh"/>
+                        </Button>
+                    </Grid>
+                    <ComboBox x:Name="CategoriesBox" Grid.Row="1" HorizontalAlignment="Stretch"
+                              DisplayMemberPath="Name" AutomationProperties.Name="Theme category"/>
+                    <ListView x:Name="ThemeList" Grid.Row="2" SelectionMode="Single"
+                              DisplayMemberPath="Name" AutomationProperties.Name="Themes in selected category"/>
+                    <CheckBox x:Name="RotationBox" Grid.Row="3" Content="Auto-cycle screens"/>
+                    <TextBlock Grid.Row="4" Text="Themes run local Python code. Download themes from the official repository."
+                               TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"/>
+                </Grid>
+
+                <Grid Grid.Column="1" RowSpacing="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition x:Name="PreviewRow" Height="*"/>
+                        <RowDefinition x:Name="SettingsRow" Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <RadioButtons x:Name="ThemeTabs" MaxColumns="4" SelectedIndex="0"
+                                  AutomationProperties.Name="Theme workspace">
+                        <x:String>Preview</x:String>
+                        <x:String>Appearance</x:String>
+                        <x:String>Display</x:String>
+                        <x:String>Diagnostics</x:String>
+                    </RadioButtons>
+
+                    <Border x:Name="PreviewSurface" Grid.Row="1" Background="#101218"
+                            CornerRadius="4" MinHeight="72">
+                        <Grid>
+                            <Image x:Name="PreviewImage" Stretch="Uniform" AutomationProperties.Name="Panel preview image"/>
+                            <TextBlock x:Name="PreviewPlaceholder" Text="Waiting for the first preview…" TextWrapping="Wrap"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12"
+                                       Foreground="White" AutomationProperties.LiveSetting="Polite"/>
+                        </Grid>
+                    </Border>
+
+                    <ScrollViewer x:Name="SettingsScroller" Grid.Row="2" VerticalScrollMode="Disabled"
+                                  VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+                        <Grid Margin="0,0,10,2">
+                            <StackPanel x:Name="PreviewSettings" Spacing="8">
+                                <TextBlock x:Name="ThemeTitle" Text="Choose a theme" TextWrapping="Wrap"
+                                           Style="{ThemeResource SubtitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level2"/>
+                                <TextBlock x:Name="ThemeDescription" TextWrapping="Wrap"/>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Button x:Name="PreviousThemeButton" Content="←" AutomationProperties.Name="Previous theme"/>
+                                    <TextBlock x:Name="ThemePosition" VerticalAlignment="Center"/>
+                                    <Button x:Name="NextThemeButton" Content="→" AutomationProperties.Name="Next theme"/>
+                                </StackPanel>
+                                <StackPanel x:Name="PageControls" Orientation="Horizontal" Spacing="6" Visibility="Collapsed">
+                                    <Button x:Name="PreviousPageButton" Content="←" AutomationProperties.Name="Previous theme page"/>
+                                    <TextBlock x:Name="PagePosition" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <Button x:Name="NextPageButton" Content="→" AutomationProperties.Name="Next theme page"/>
+                                </StackPanel>
+                                <CheckBox x:Name="SpectrumBox" Content="Show audio spectrum" Visibility="Collapsed"/>
+                                <StackPanel x:Name="ArtistLinks" Orientation="Horizontal" Visibility="Collapsed">
+                                    <HyperlinkButton x:Name="BiographyLink" Content="Artist biography"/>
+                                    <HyperlinkButton x:Name="PhotoLink" Content="Photo and licence"/>
+                                    <HyperlinkButton x:Name="SalesLink" Content="Sales"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel x:Name="AppearanceSettings" Spacing="8" Visibility="Collapsed">
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="2*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="FontBox" Header="Theme typeface" HorizontalAlignment="Stretch"/>
+                                    <Button x:Name="MoreFontsButton" Grid.Column="1" Content="Custom font…" VerticalAlignment="Bottom"/>
+                                    <ComboBox x:Name="AppearanceProfilesBox" Grid.Column="2" Header="Panel size" DisplayMemberPath="Name"
+                                              HorizontalAlignment="Stretch"
+                                              ToolTipService.ToolTip="Auto size reads the connected panel when output starts"/>
+                                </Grid>
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Slider x:Name="FontScale" Header="Theme text size (%)" Minimum="70" Maximum="150"
+                                            StepFrequency="10" AutomationProperties.Name="Theme text size in percent"/>
+                                    <Button x:Name="PaletteButton" Grid.Column="1" Content="Theme colors" VerticalAlignment="Bottom"/>
+                                </Grid>
+                                <Border Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}" Padding="8,2" CornerRadius="4">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <CheckBox x:Name="FiltersBox" Content="Enable color filters"/>
+                                            <Button x:Name="ResetColorsButton" Content="Reset filters" Visibility="Collapsed"/>
+                                        </StackPanel>
+                                        <Grid x:Name="FilterSliders" ColumnSpacing="8" Visibility="Collapsed">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Slider x:Name="HueSlider" Header="Hue (°)" Minimum="-180" Maximum="180" StepFrequency="1"
+                                                    AutomationProperties.Name="Hue in degrees"/>
+                                            <Slider x:Name="SaturationSlider" Grid.Column="1" Header="Saturation (%)" Minimum="0" Maximum="200" StepFrequency="1"
+                                                    AutomationProperties.Name="Saturation in percent"/>
+                                            <Slider x:Name="BrightnessSlider" Grid.Column="2" Header="Brightness (%)" Minimum="-100" Maximum="100" StepFrequency="1"
+                                                    AutomationProperties.Name="Brightness in percent"/>
+                                            <Slider x:Name="ContrastSlider" Grid.Column="3" Header="Contrast (%)" Minimum="0" Maximum="200" StepFrequency="1"
+                                                    AutomationProperties.Name="Contrast in percent"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel x:Name="DisplaySettings" Spacing="8" Visibility="Collapsed">
+                                <TextBlock x:Name="DisplayStatus" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="DevicesBox" Header="Connected panel" HorizontalAlignment="Stretch"
+                                              DisplayMemberPath="Name" PlaceholderText="Select a panel"/>
+                                    <Button x:Name="RefreshDevicesButton" Grid.Column="1" VerticalAlignment="Bottom"
+                                            Content="Refresh" AutomationProperties.Name="Refresh connected panels"/>
+                                    <ComboBox x:Name="ProfilesBox" Grid.Column="2" Header="Panel size" HorizontalAlignment="Stretch"
+                                              DisplayMemberPath="Name" ToolTipService.ToolTip="Auto size reads the connected panel when output starts"/>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button x:Name="StartButton" Content="Show on display" Style="{ThemeResource AccentButtonStyle}"/>
+                                    <Button x:Name="StopButton" Content="Stop output"/>
+                                </StackPanel>
+                                <TextBlock Text="Screens on the panel" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <CheckBox x:Name="MusicScreenBox" Content="Music" Tag="multimedia"/>
+                                    <CheckBox x:Name="CodexScreenBox" Content="Codex when active" Tag="codex"/>
+                                    <CheckBox x:Name="SystemScreenBox" Content="System" Tag="system"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <ComboBox x:Name="RefreshBox" Header="Update interval" DisplayMemberPath="Name"/>
+                                    <ComboBox x:Name="QualityBox" Header="JPEG quality" DisplayMemberPath="Name"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel x:Name="DiagnosticsSettings" Spacing="8" Visibility="Collapsed">
+                                <TextBlock Text="Session" Style="{ThemeResource SubtitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level2"/>
+                                <TextBlock x:Name="SessionInfo" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                                <TextBlock Text="Diagnostic logging" Style="{ThemeResource SubtitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level2"/>
+                                <CheckBox x:Name="DiagnosticsBox" Content="Enable diagnostic logging"/>
+                                <Button x:Name="OpenLogButton" Content="Open diagnostic log"/>
+                                <TextBlock x:Name="DiagnosticsInfo" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                                <TextBlock Text="Windows sensor driver" Style="{ThemeResource SubtitleTextBlockStyle}"
+                                           AutomationProperties.HeadingLevel="Level2" Margin="0,8,0,0"/>
+                                <TextBlock x:Name="DriverInfo" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button x:Name="RefreshDriverButton" Content="Check driver"/>
+                                    <Button x:Name="OpenDriverButton" Content="Open driver folder"/>
+                                    <Button x:Name="DriverAdministratorButton" Content="Reopen as administrator" Visibility="Collapsed"/>
+                                </StackPanel>
+                                <StackPanel x:Name="CodexSection" Spacing="8">
+                                    <TextBlock Text="Codex connection" Style="{ThemeResource SubtitleTextBlockStyle}"
+                                               AutomationProperties.HeadingLevel="Level2" Margin="0,8,0,0"/>
+                                    <TextBlock x:Name="CodexInfo" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Button x:Name="RefreshCodexButton" Content="Refresh connection"/>
+                                        <Button x:Name="PrepareCodexButton" Content="Prepare Codex plugin"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+
+            <Grid x:Name="SensorWorkspace" RowSpacing="8" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock Text="Sensor Debug" Style="{ThemeResource SubtitleTextBlockStyle}"
+                               AutomationProperties.HeadingLevel="Level2" VerticalAlignment="Center"/>
+                    <Button x:Name="RefreshSensorsButton" Content="Refresh sensors"/>
+                    <Button x:Name="SensorAdministratorButton" Content="Reopen as administrator" Visibility="Collapsed"/>
+                </StackPanel>
+                <TextBlock x:Name="SensorSummary" Grid.Row="1" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+                    <StackPanel x:Name="SensorResults" Spacing="4"/>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <Grid Grid.Row="3" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="StatusText" Text="Local preview" TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <HyperlinkButton Content="Terms" NavigateUri="https://umbertogiacobbi.biz/terms/" Padding="6,4"/>
+                <HyperlinkButton Content="Privacy" NavigateUri="https://umbertogiacobbi.biz/privacy/" Padding="6,4"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

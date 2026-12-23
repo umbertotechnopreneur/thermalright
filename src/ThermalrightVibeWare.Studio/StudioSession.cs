@@ -1,7 +1,7 @@
 /* VBWR B
  *
  * Project: Thermalright VibeWare
- * Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+ * Repository: https://github.com/umbertotechnopreneur/thermalright
  * Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
  *
  * File: StudioSession.cs
@@ -508,7 +508,7 @@ public sealed class StudioSession : IPanelClient, IAsyncDisposable, IDisposable
                 { if (Snapshot.DisplayActive) { outputFaulted = true; } Publish(s => s with { ActiveOutput = null, Status = error.Message }); if (initializationError is not null) { return; } delay = 1000; }
                 finally { operation.Release(); }
             WaitForNext:
-                // Native thread-pool wait: never depends on WebView, XAML or window events.
+                // Thread-pool wait keeps scheduling independent of either window dispatcher.
                 await wake.WaitAsync(Math.Clamp(delay, 25, 1000), lifetime.Token).ConfigureAwait(false);
             }
         }

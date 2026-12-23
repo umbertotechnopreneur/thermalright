@@ -1,7 +1,7 @@
 /* VBWR B
  *
  * Project: Thermalright VibeWare
- * Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+ * Repository: https://github.com/umbertotechnopreneur/thermalright
  * Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
  *
  * File: SetupGate.cpp
@@ -161,7 +161,7 @@ extern "C" __declspec(dllexport) UINT __stdcall SeeLatestThermalrightVibeWareNew
     try {
         if (!CompletionSelected(installer, L"TRV_SEE_LATEST_NEWS")) { return ERROR_SUCCESS; }
         // Fixed campaign tags identify this installer link, with no user/session ID.
-        const std::wstring url = L"https://github.com/umbertotechnopreneur/thermalright-vibeware/releases"
+        const std::wstring url = L"https://github.com/umbertotechnopreneur/thermalright/releases"
             L"?utm_source=thermalright-vibeware&utm_medium=installer&utm_campaign=release_news";
         if (!OpenCompletionTarget(url)) {
             CompletionWarning(installer, L"Setup finished, but the browser could not open. Find TermalRight VibeWare releases on GitHub.");

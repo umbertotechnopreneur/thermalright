@@ -1,14 +1,15 @@
-# Thermalright VibeWare
 
-**[Quick Start (PDF)](docs/quick-start.pdf)** · [Read it online](docs/quick-start.md)
+# TermalRight VibeWare
 
-[![CI status](https://github.com/umbertotechnopreneur/thermalright-vibeware/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/umbertotechnopreneur/thermalright-vibeware/actions/workflows/ci.yml)
+**[Quick Start](docs/quick-start.md)** · [Illustrated PDF for the earlier Windows interface](docs/quick-start.pdf)
+
+[![CI status](https://github.com/umbertotechnopreneur/thermalright/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/umbertotechnopreneur/thermalright/actions/workflows/ci.yml)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D4)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2EA44F)](LICENSE)
 
 I made this free, open-source app for my Thermalright Trofeo Vision LCD. It puts music, artwork and PC sensor readings on the screen. I'm [Umberto Giacobbi](https://umbertogiacobbi.biz).
 
-*Real app captures, not AI-generated images. Captured before the rename.*
+*Real app captures of an earlier Windows interface.*
 
 ## Music from your apps
 
@@ -51,31 +52,41 @@ For any theme, adjust hue, saturation, brightness and contrast. Choose a refresh
 
 Every theme is a Python script. Python is a widely used programming language that is simple to read and learn. A theme is **a small app that runs on your PC**: it can read the data supplied by the engine, draw charts, arrange information and change pages. You can change its colors, layout and behavior. The [theme guide](docs/theme-packs.md) shows where to start.
 
-## Less weight on your PC
-
-I have tried to test as much as possible for memory use, disk space and security, and to make this app extremely light compared with the alternatives. I want your PC's resources left for the things you care about. This is a work in progress: I keep working to make it lighter.
-
 I built this for my Thermalright Trofeo Vision LCD, a 6.86-inch USB screen (1280 × 480). Thermalright sells it in [black](https://www.thermalright.com/product/trofeo-vision-lcd-black/) and [white](https://www.thermalright.com/product/trofeo-vision-lcd-white/). [Hardware details](docs/protocol-notes.md).
 
 This is an independent, unofficial project. I do not work for Thermalright, and I am not affiliated with or sponsored by Thermalright. Thermalright does not endorse this project. All trademarks and registered trademarks belong to their respective owners.
 
 ## Get it
 
-[Downloads](https://github.com/umbertotechnopreneur/thermalright-vibeware/releases). On Windows, choose the **x64** or **ARM64** MSI for your PC and follow the steps. For a portable ZIP, extract the whole folder before opening the app.
+Start with the [build and packaging guide](docs/build.md). See the project releases for available downloads.
 
-**On Windows, run Thermalright VibeWare as administrator.**
+| Platform | Package | Features |
+| --- | --- | --- |
+| Windows | WinUI 3 studio, MSI or portable ZIP for x64 and ARM64 | Local preview, USB output, Windows media and audio, supported hardware readings |
+| Linux | GTK 4 studio, Debian package for amd64 | Local preview and supported Linux sensor readings |
 
-**Linux and macOS guinea pigs wanted! 🐹** Want to help try it on your computer? [Share what you find](https://github.com/umbertotechnopreneur/thermalright-vibeware/issues).
+Both packages use the separately installed Microsoft .NET Runtime 10 for the matching architecture. Windows also requires the shared Windows App Runtime matching Windows App SDK 2.6.4 and CPython 3.14.10 or a later 3.14 patch for x64 or ARM64. Install the runtimes separately from [Microsoft](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads) and [Python.org](https://www.python.org/downloads/windows/). The app's pinned theme modules are included; no separate pip installation is needed. The Linux package declares GTK 4 as a system dependency. Extract the full folder before opening a portable Windows ZIP.
 
-[How to use Thermalright VibeWare](PORTABLE.md) · [Sensor setup](docs/sensors.md).
+**On Windows, approve the administrator prompt when opening TermalRight VibeWare.**
 
-**Themes run Python code on your PC. For now, only download themes from [this official repository](https://github.com/umbertotechnopreneur/thermalright-vibeware).**
+> [!IMPORTANT]
+> **A real display is worth a thousand successful builds**
+>
+> Windows is the USB hardware target. Linux USB output, media sessions and audio are unavailable. **macOS is unsupported**.
+>
+> Own a compatible display and want to help with a port? [Tell me your display model and operating system](https://github.com/umbertotechnopreneur/thermalright/issues/new). A working preview alone does not establish USB output, audio or sensor support.
+
+[How to use TermalRight VibeWare](PORTABLE.md) · [Sensor setup](docs/sensors.md).
+
+**Themes run Python code on your PC. For now, only download themes from [this official repository](https://github.com/umbertotechnopreneur/thermalright).**
 
 I made this hobby project in a few days on holiday because I wanted lighter display software that I could change to suit me. I learned from other people's public work and used AI to help write it. [Credits](docs/protocol-notes.md#sources-studied).
 
 The software is open source under the [MIT license](LICENSE); the hardware is sold separately. Some included components have their own [licenses](THIRD_PARTY_NOTICES.md). This hobby project is provided as is, without any warranty.
 
 You are welcome to try it with other screens, use the code and share what you learn.
+
+If the app terminates unexpectedly, it tries to send a minimal crash report to Sentry. This is on by default; set `VIBEWARE_ERROR_REPORTING=off` to turn it off. The report omits exception messages, device data and file paths. Sentry receives the request and may see its source IP address.
 
 ## More tools
 
@@ -94,6 +105,9 @@ Part of my VibeWare initiative. [My manifesto](https://umbertogiacobbi.biz/vibew
 [Terms](https://umbertogiacobbi.biz/terms/) · [Privacy](https://umbertogiacobbi.biz/privacy/)
 
 <p align="right">
-  <a href="https://umbertogiacobbi.biz/vibeware/manifesto"><img src="src/ThermalrightVibeWare.App/Assets/vibeware-logo.png" alt="VibeWare floppy logo" width="200"></a><br>
-  <em>Human Intent, AI Execution, Plenty of Token</em>
+  <a href="https://umbertogiacobbi.biz/vibeware/manifesto">
+    <img src="src/ThermalrightVibeWare.Studio/Assets/vibeware-logo.png" alt="VibeWare floppy logo — read the manifesto" width="160">
+  </a><br>
+  <em>Human intent, AI execution, and plenty of tokens</em>
 </p>
+

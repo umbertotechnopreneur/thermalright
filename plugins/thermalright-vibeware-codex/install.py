@@ -1,7 +1,7 @@
 # VBWR B
 #
 # Project: Thermalright VibeWare
-# Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+# Repository: https://github.com/umbertotechnopreneur/thermalright
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # File: install.py
@@ -26,7 +26,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import shutil
 import stat
 import sys
 import tempfile
@@ -136,107 +135,12 @@ def plugin_entry() -> dict[str, object]:
         "interface": {"displayName": "Thermalright VibeWare Codex"},
     }
 
-def portable_manifests(runtime: Path, *, require_complete: bool = True) -> list[Path]:
-    """Check owned runtime files and their explicit, local-only import paths."""
-    checked_path(runtime, directory=True)
-    manifests = []
-    count = 0
-    total = 0
-    for item in runtime.iterdir():
-        count += 1
-        info = checked_path(item)
-        if info is None or info.st_nlink != 1:
-            raise ValueError("The staged Python runtime contains missing or linked files.")
-        total += info.st_size
-        if count > 128 or total > 80 * 1024 * 1024:
-            raise ValueError("The staged Python runtime exceeds its size limit.")
-        if item.name.startswith("python") and item.suffix == "._pth":
-            manifests.append(item)
-        elif item.suffix.lower() not in {".exe", ".dll", ".pyd", ".zip", ".txt"}:
-            raise ValueError(f"Unexpected file in the staged Python runtime: {item.name}.")
-    if not manifests:
-        raise ValueError("The staged Python runtime has no isolated path file. Prepare again from the current app package.")
-    for manifest in manifests:
-        tag = manifest.stem
-        minor = tag.removeprefix("python3")
-        if not tag.startswith("python3") or not minor.isascii() or not minor.isdigit() or int(minor) < 10:
-            raise ValueError("The staged Python runtime has an unsupported version. Prepare again from the current app package.")
-        if require_complete:
-            for name in ("python.exe", f"{tag}.dll", f"{tag}.zip", manifest.name):
-                info = checked_path(runtime / name)
-                if info is None or info.st_nlink != 1 or info.st_size == 0:
-                    raise ValueError("The staged Python runtime is incomplete or contains linked files. Prepare again from the current app package.")
-        paths = read_regular(manifest).decode("ascii").splitlines()
-        if paths not in ([f"{tag}.zip", "."], [f"{tag}.zip", ".", "import site"]):
-            raise ValueError("The staged Python runtime has unexpected import paths. Prepare again from the current app package.")
-    return manifests
-
-def existing_portable_python(destination: Path) -> bool:
-    """Retain only an unambiguous runtime in the plugin's fixed private folder."""
-    runtime = destination / "python"
-    if checked_path(runtime, directory=True) is None:
-        return False
-    manifests = portable_manifests(runtime)
-    if len(manifests) != 1:
-        raise ValueError("The staged Python runtime has several versions. Prepare again from the current app package.")
-    manifest = manifests[0]
-    write_file(manifest, f"{manifest.stem}.zip\n.\n".encode("ascii"))
-    return True
-
-def stage_portable_python(destination: Path) -> bool:
-    """Keep the optional hook working after the portable Thermalright VibeWare ZIP is moved.
-
-    Args:
-        destination: Local plugin/runtime staging directory owned by this operation.
-    """
-    runtime = Path(sys.executable).resolve().parent
+def shared_windows_hooks(data: bytes, destination: Path) -> bytes:
+    """Point Windows hooks at the separately installed interpreter used for preparation."""
+    interpreter = Path(sys.executable).resolve(strict=True)
     tag = f"python{sys.version_info.major}{sys.version_info.minor}"
-    if checked_path(runtime / f"{tag}._pth") is None:
-        return existing_portable_python(destination)
-    if checked_path(runtime / f"{tag}.zip") is None:
-        raise ValueError("The current portable Python runtime is incomplete.")
-    files = [item for item in runtime.iterdir() if item.is_file() and not item.is_symlink()
-             and (item.suffix.lower() in {".exe", ".dll", ".pyd", ".zip", ".txt"} or item.name == f"{tag}._pth")]
-    if len(files) > 128 or sum(item.stat().st_size for item in files) > 80 * 1024 * 1024:
-        raise ValueError("The bundled Python runtime is unexpectedly large; no hook runtime was staged.")
-    target = destination / "python"
-    exists = checked_path(target, directory=True) is not None
-    if exists:
-        manifests = portable_manifests(target, require_complete=False)
-        if any(int(item.stem.removeprefix("python3")) > sys.version_info.minor for item in manifests):
-            raise ValueError("The staged Python version is newer than this package. Use a package with the same or a newer Python version.")
-        if runtime.samefile(target):
-            return existing_portable_python(destination)
-    temporary = tempfile.mkdtemp(prefix=".python-", dir=destination)
-    preserve_previous = False
-    try:
-        staged = Path(temporary) / "python"
-        staged.mkdir()
-        for item in files:
-            shutil.copy2(item, staged / item.name)
-        write_file(staged / f"{tag}._pth", f"{tag}.zip\n.\n".encode("ascii"))
-        portable_manifests(staged)
-        previous = Path(temporary) / "previous"
-        if exists:
-            os.rename(target, previous)
-        try:
-            os.rename(staged, target)
-        except OSError:
-            if exists:
-                try:
-                    os.rename(previous, target)
-                except OSError as error:
-                    preserve_previous = True
-                    raise OSError(f"Could not restore the staged runtime. Its previous files remain at {previous}.") from error
-            raise
-    finally:
-        if not preserve_previous:
-            shutil.rmtree(temporary)
-    return True
-
-def portable_hooks(data: bytes, destination: Path) -> bytes:
-    """Point Windows hooks at their final portable interpreter using literal PowerShell paths."""
-    interpreter = destination / "python" / "python.exe"
+    if (interpreter.parent / f"{tag}._pth").exists() or interpreter.is_relative_to(destination.resolve()):
+        raise ValueError("Install and use shared Python instead of a bundled interpreter for the Codex plugin.")
     script = destination / "hooks" / "thermalright-vibeware_hook.py"
     command = "& '{}' -I -B '{}'".format(str(interpreter).replace("'", "''"), str(script).replace("'", "''"))
     hooks = json.loads(data)
@@ -248,11 +152,11 @@ def portable_hooks(data: bytes, destination: Path) -> bytes:
     return json_bytes(hooks)
 
 def stage_plugin(source: Path, destination: Path) -> None:
-    """Stage the bundled plugin and its portable Python runtime.
+    """Stage the bundled plugin and reference the shared Python interpreter.
 
     Args:
         source: Bundled plugin source directory to copy.
-        destination: Local plugin/runtime staging directory owned by this operation.
+        destination: Local plugin staging directory owned by this operation.
     """
     checked_path(source / "hooks", directory=True)
     files = {name: read_regular(source / name) for name in PLUGIN_FILES}
@@ -270,9 +174,7 @@ def stage_plugin(source: Path, destination: Path) -> None:
         previous = {name: read_regular(staged / name) if checked_path(staged / name) else None for name in files}
         (staged / "hooks").mkdir(mode=0o700, parents=True, exist_ok=True)
         if os.name == "nt":
-            checked_path(staged / "python", directory=True)
-            if stage_portable_python(staged):
-                files["hooks/hooks.json"] = portable_hooks(files["hooks/hooks.json"], destination)
+            files["hooks/hooks.json"] = shared_windows_hooks(files["hooks/hooks.json"], destination)
         for name, data in files.items():
             if previous[name] != data:
                 write_file(staged / name, data)

@@ -1,7 +1,7 @@
 <!-- VBWR B
 
   Project: Thermalright VibeWare
-  Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+  Repository: https://github.com/umbertotechnopreneur/thermalright
   Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 
   File: Directory.Build.props
@@ -22,14 +22,11 @@ VBWR E -->
   <PropertyGroup>
     <BaseOutputPath>$(MSBuildThisFileDirectory)artifacts\bin\$(MSBuildProjectName)\</BaseOutputPath>
     <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)artifacts\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
-    <!-- OpenSilver's XAML compiler expects this path relative to its project directory. -->
-    <BaseIntermediateOutputPath Condition="'$(MSBuildProjectName)' == 'ThermalrightVibeWare.App'">..\..\artifacts\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
     <DefaultItemExcludes>$(DefaultItemExcludes);$(MSBuildThisFileDirectory)artifacts\**</DefaultItemExcludes>
     <Nullable>enable</Nullable>
     <Product>Thermalright VibeWare</Product>
     <Company>Umberto Giacobbi</Company>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <SkipOpenSilverUpdates>true</SkipOpenSilverUpdates>
   </PropertyGroup>
 </Project>

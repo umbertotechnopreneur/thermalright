@@ -13,7 +13,7 @@
   </Project>
   <Project Path="src/ThermalrightVibeWare.Studio/ThermalrightVibeWare.Studio.csproj" />
   <Project Path="src/ThermalrightVibeWare.Contracts/ThermalrightVibeWare.Contracts.csproj" />
-  <Project Path="src/ThermalrightVibeWare.Photino/ThermalrightVibeWare.Photino.csproj">
+  <Project Path="src/ThermalrightVibeWare.WinUI/ThermalrightVibeWare.WinUI.csproj">
     <Platform Solution="*|x64" Project="x64" />
     <Platform Solution="*|ARM64" Project="ARM64" />
   </Project>
@@ -26,10 +26,6 @@
     <Platform Solution="*|ARM64" Project="ARM64" />
   </Project>
   <Project Path="src/ThermalrightVibeWare.Cli/ThermalrightVibeWare.Cli.csproj">
-    <Platform Solution="*|x64" Project="x64" />
-    <Platform Solution="*|ARM64" Project="ARM64" />
-  </Project>
-  <Project Path="src/ThermalrightVibeWare.App/ThermalrightVibeWare.App.csproj">
     <Platform Solution="*|x64" Project="x64" />
     <Platform Solution="*|ARM64" Project="ARM64" />
   </Project>

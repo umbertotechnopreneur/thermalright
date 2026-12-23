@@ -1,7 +1,7 @@
 <!-- VBWR B
 
   Project: Thermalright VibeWare
-  Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+  Repository: https://github.com/umbertotechnopreneur/thermalright
   Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 
   File: ThermalrightVibeWare.Cli.csproj
@@ -27,6 +27,8 @@ VBWR E -->
     <Description>Command-line companion for ThermalrightVibeWare USB displays.</Description>
   </PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Update="Microsoft.NETCore.App" RuntimeFrameworkVersion="10.0.0" />
+    <Compile Include="../Shared/LennaConsole.cs" Link="LennaConsole.cs" />
     <ProjectReference Include="../ThermalrightVibeWare.Contracts/ThermalrightVibeWare.Contracts.csproj" />
     <ProjectReference Include="../ThermalrightVibeWare.Core/ThermalrightVibeWare.Core.csproj" />
     <PackageReference Include="Spectre.Console" Version="0.57.2" />

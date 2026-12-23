@@ -11,8 +11,15 @@ $ErrorActionPreference = 'Stop'
 if (-not $IsLinux) { throw 'DEB packaging requires Linux and dpkg-deb.' }
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $payload = (Resolve-Path -LiteralPath $PayloadPath).Path
-foreach ($name in @('ThermalrightVibeWare', 'Photino.Native.so', 'engine/trv', 'engine/python/linux-runtime.json', 'wwwroot/index.html')) {
+foreach ($name in @('ThermalrightVibeWare', 'Gtk-4.0.dll', 'Assets/vibeware-logo.png', 'engine/trv', 'engine/python/linux-runtime.json')) {
     if (-not (Test-Path -LiteralPath (Join-Path $payload $name) -PathType Leaf)) { throw "Linux payload is missing $name." }
+}
+foreach ($relative in @('ThermalrightVibeWare.runtimeconfig.json', 'engine/trv.runtimeconfig.json')) {
+    $config = Get-Content -LiteralPath (Join-Path $payload $relative) -Raw | ConvertFrom-Json -AsHashtable
+    $runtime = $config.runtimeOptions
+    if ($runtime.Contains('includedFrameworks') -or $runtime.framework.name -ne 'Microsoft.NETCore.App' -or $runtime.framework.version -notmatch '^10\.\d+\.') {
+        throw "Linux payload must use the shared .NET 10 runtime: $relative."
+    }
 }
 $python = Get-Content -LiteralPath (Join-Path $payload 'engine/python/linux-runtime.json') -Raw | ConvertFrom-Json
 if ($python.version -ne 1 -or $python.major -ne 3 -or $python.minor -lt 11 -or $python.minor -gt 14 -or $python.architecture -ne 'x64') {
@@ -31,7 +38,7 @@ try {
     $icons = Join-Path $root 'usr/share/icons/hicolor/256x256/apps'
     New-Item -ItemType Directory -Path "$root/DEBIAN", $app, $desktop, $icons -Force | Out-Null
     Copy-Item -Path "$payload/*" -Destination $app -Recurse -Force
-    Copy-Item "$repo/src/ThermalrightVibeWare.App/Assets/thermalright-vibeware-icon.png" "$icons/thermalright-vibeware.png"
+    Copy-Item "$repo/src/ThermalrightVibeWare.Studio/Assets/thermalright-vibeware-icon.png" "$icons/thermalright-vibeware.png"
     @"
 Package: thermalright-vibeware
 Version: $version
@@ -39,9 +46,9 @@ Architecture: amd64
 Maintainer: Umberto Giacobbi
 Section: utils
 Priority: optional
-Depends: $pythonDepends, libgtk-3-0t64, libwebkit2gtk-4.1-0, libnotify4, libayatana-appindicator3-1, libegl1, libgl1, libexpat1, libc6, libgcc-s1, libstdc++6, libicu78 | libicu76 | libicu74, libssl3t64, zlib1g
+Depends: $pythonDepends, dotnet-runtime-10.0, libgtk-4-1 (>= 4.14), libegl1, libgl1, libexpat1
 Description: TermalRight VibeWare local theme studio
- Local Linux theme preview and sensor diagnostics. USB, audio and media are unavailable.
+ Native GTK 4 theme preview and sensor diagnostics. USB, audio and media are unavailable.
 "@ | Set-Content "$root/DEBIAN/control" -Encoding utf8NoBOM
     @'
 [Desktop Entry]
@@ -51,7 +58,7 @@ Exec=/opt/thermalright-vibeware/ThermalrightVibeWare
 Icon=thermalright-vibeware
 Terminal=false
 Categories=Utility;
-'@ | Set-Content "$desktop/thermalright-vibeware.desktop" -Encoding utf8NoBOM
+'@ | Set-Content "$desktop/biz.umbertogiacobbi.ThermalrightVibeWare.desktop" -Encoding utf8NoBOM
     $licenses = Join-Path $root 'usr/share/doc/thermalright-vibeware'
     New-Item -ItemType Directory -Path $licenses -Force | Out-Null
     foreach ($name in @('LICENSE', 'TRADEMARKS.md', 'THIRD_PARTY_NOTICES.md')) { Copy-Item "$repo/$name" $licenses }

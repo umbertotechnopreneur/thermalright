@@ -1,7 +1,7 @@
 <!-- VBWR B
 
   Project: Thermalright VibeWare
-  Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+  Repository: https://github.com/umbertotechnopreneur/thermalright
   Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 
   File: ThermalrightVibeWare.Photino.csproj
@@ -37,6 +37,9 @@ VBWR E -->
   <ItemGroup>
     <!-- Share only bounded local logging, never engine or USB implementation. -->
     <Compile Include="../ThermalrightVibeWare.Core/DiagnosticLog.cs" Link="Diagnostics/DiagnosticLog.cs" />
+    <Compile Include="../Shared/VibeWareDiagnostics.cs" Link="Diagnostics/VibeWareDiagnostics.cs" />
+    <PackageReference Include="Serilog" Version="4.4.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
     <Compile Include="../ThermalrightVibeWare.Core/LinuxDiagnosticFiles.cs" Link="Diagnostics/LinuxDiagnosticFiles.cs" />
   </ItemGroup>
   <PropertyGroup>

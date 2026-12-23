@@ -1,7 +1,7 @@
 /* VBWR B
  *
  * Project: Thermalright VibeWare
- * Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+ * Repository: https://github.com/umbertotechnopreneur/thermalright
  * Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
  *
  * File: Program.cs
@@ -164,7 +164,7 @@ internal static class Program
                             showAbout: () => { ShowStudio(); application?.RequestAbout(); },
                             openManifesto: () => OpenWebsite("https://umbertogiacobbi.biz/vibeware/manifesto"),
                             openWebsite: () => OpenWebsite("https://umbertogiacobbi.biz"),
-                            openGitHub: () => OpenWebsite("https://github.com/umbertotechnopreneur/thermalright-vibeware"));
+                            openGitHub: () => OpenWebsite("https://github.com/umbertotechnopreneur/thermalright"));
                         tray.Error += error => Console.Error.WriteLine("TermalRight VibeWare tray: " + error.Message);
                         if (startMinimized) { tray.HideWindow(); }
                         else if (isFirstRun) { tray.ShowWindow(); }

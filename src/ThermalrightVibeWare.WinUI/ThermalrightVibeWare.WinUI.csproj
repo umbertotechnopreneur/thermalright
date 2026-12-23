@@ -1,0 +1,77 @@
+<!-- VBWR B
+
+  Project: Thermalright VibeWare
+  Repository: https://github.com/umbertotechnopreneur/thermalright
+  Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
+
+  File: ThermalrightVibeWare.WinUI.csproj
+  Purpose: Builds the unpackaged Windows desktop studio and its native UI resources.
+
+  VibeWare: Human intent, AI execution, and plenty of tokens
+  Manifesto: https://umbertogiacobbi.biz/vibeware/manifesto
+
+  Modified with AI: OpenAI Codex; WinUI desktop host implementation; 2026-12-02.
+  Human guidance: Umberto Giacobbi; native Windows migration and shared runtime.
+
+  Copyright (c) 2026 Umberto Giacobbi
+  SPDX-License-Identifier: MIT
+
+VBWR E -->
+
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <AssemblyName>ThermalrightVibeWare</AssemblyName>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../installer/Version.txt').Trim())</Version>
+    <RootNamespace>ThermalrightVibeWare.WinUI</RootNamespace>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' == 'ARM64'">win-arm64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <PlatformTarget Condition="'$(RuntimeIdentifier)' == 'win-arm64'">ARM64</PlatformTarget>
+    <PlatformTarget Condition="'$(RuntimeIdentifier)' == 'win-x64'">x64</PlatformTarget>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
+    <WindowsAppSdkBootstrapInitialize>true</WindowsAppSdkBootstrapInitialize>
+    <WindowsAppSDKBootstrapAutoInitializeOptions_OnNoMatch_ShowUI>true</WindowsAppSDKBootstrapAutoInitializeOptions_OnNoMatch_ShowUI>
+    <WindowsAppSDKBootstrapAutoInitializeOptions_OnPackageIdentity_NoOp>true</WindowsAppSDKBootstrapAutoInitializeOptions_OnPackageIdentity_NoOp>
+    <SelfContained>false</SelfContained>
+    <DebugType>embedded</DebugType>
+    <ApplicationIcon>../ThermalrightVibeWare.Studio/Assets/thermalright-vibeware.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Update="Microsoft.NETCore.App" RuntimeFrameworkVersion="10.0.0" />
+    <Compile Include="../Shared/WidgetErrorReporting.cs" Link="Diagnostics/WidgetErrorReporting.cs" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.6.4" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.6.4" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools.WinUIAnalyzer" Version="0.8.0" PrivateAssets="all" />
+    <PackageReference Include="Serilog" Version="4.4.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <ProjectReference Include="../ThermalrightVibeWare.Studio/ThermalrightVibeWare.Studio.csproj" />
+    <Compile Include="../ThermalrightVibeWare.Core/DiagnosticLog.cs" Link="Diagnostics/DiagnosticLog.cs" />
+    <Compile Include="../ThermalrightVibeWare.Core/LinuxDiagnosticFiles.cs" Link="Diagnostics/LinuxDiagnosticFiles.cs" />
+    <Compile Include="../Shared/VibeWareDiagnostics.cs" Link="Diagnostics/VibeWareDiagnostics.cs" />
+    <Content Include="../ThermalrightVibeWare.Studio/Assets/thermalright-vibeware.ico" Link="Assets/thermalright-vibeware.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../ThermalrightVibeWare.Studio/Assets/vibeware-logo.png" Link="Assets/vibeware-logo.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="PublishCompiledXaml" AfterTargets="ComputeFilesToPublish">
+    <ItemGroup>
+      <_StudioPublishResource Include="$(OutDir)$(TargetName).pri" RelativePath="$(TargetName).pri" />
+      <_StudioPublishResource Include="$(OutDir)App.xbf" RelativePath="App.xbf" />
+      <_StudioPublishResource Include="$(OutDir)MainWindow.xbf" RelativePath="MainWindow.xbf" />
+      <_StudioPublishResource Remove="@(ResolvedFileToPublish)" MatchOnMetadata="RelativePath" MatchOnMetadataOptions="PathLike" />
+      <ResolvedFileToPublish Include="@(_StudioPublishResource)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+  <PropertyGroup>
+    <SentryCredentialTarget>VibeWare/Production/Sentry/thermalright</SentryCredentialTarget>
+    <SentryDsnEnvironment>THERMALRIGHT_SENTRY_DSN</SentryDsnEnvironment>
+  </PropertyGroup>
+  <Import Project="../../scripts/SentryBuild.targets" />
+</Project>

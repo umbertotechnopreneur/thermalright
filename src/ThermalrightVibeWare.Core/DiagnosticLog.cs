@@ -1,7 +1,7 @@
 /* VBWR B
  *
  * Project: Thermalright VibeWare
- * Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+ * Repository: https://github.com/umbertotechnopreneur/thermalright
  * Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
  *
  * File: DiagnosticLog.cs
@@ -22,6 +22,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using ThermalrightVibeWare.Contracts;
+using Tools.Widgets;
 
 namespace ThermalrightVibeWare.Core;
 
@@ -34,6 +35,8 @@ public static class DiagnosticLog
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ThermalrightVibeWare", "logs");
     public static string LogPath { get; } = DirectoryPath.Length == 0 ? "" : Path.Combine(DirectoryPath, "engine.log");
     private static readonly string SettingsPath = DirectoryPath.Length == 0 ? "" : Path.Combine(DirectoryPath, "diagnostics.json");
+    public const string SupportAppId = "ThermalrightVibeWare";
+    private static readonly Lazy<Serilog.Core.Logger> SupportLogger = new(CreateSupportLogger);
     private static bool enabled;
     private static bool initialized;
 
@@ -85,7 +88,7 @@ public static class DiagnosticLog
     /// <summary>Records an initialization stage without paths, arguments or private payloads.</summary>
     public static void Initialization(string stage, bool success = true, string? errorType = null)
     {
-        var allowed = new HashSet<string> { "studio.start", "studio.primary", "studio.session", "studio.window", "studio.webview", "studio.exit", "studio.unhandled",
+        var allowed = new HashSet<string> { "studio.start", "studio.primary", "studio.session", "studio.window", "studio.exit", "studio.unhandled",
             "engine.platform", "engine.payload", "engine.start", "engine.reply", "engine.request", "engine.initialize", "themes.discover" };
         if (!allowed.Contains(stage)) { return; }
         var type = KnownErrorTypes.Contains(errorType ?? "") ? errorType : errorType is null ? null : "Other";
@@ -150,6 +153,10 @@ public static class DiagnosticLog
                     files.Append(bytes, MaximumBytes);
                     return;
                 }
+                if (OperatingSystem.IsWindows())
+                {
+                    SupportLogger.Value.Information("{Diagnostic:l}", line.TrimEnd());
+                }
                 Directory.CreateDirectory(DirectoryPath);
                 if (File.Exists(LogPath) && new FileInfo(LogPath).Length + bytes.Length > MaximumBytes)
                 { File.Move(LogPath, LogPath + ".1", overwrite: true); }
@@ -159,6 +166,14 @@ public static class DiagnosticLog
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
         { Console.Error.WriteLine($"TermalRight VibeWare: local diagnostic write unavailable ({error.GetType().Name})."); }
+    }
+
+    /// <summary>Creates the Windows support feed shared by the studio and engine.</summary>
+    private static Serilog.Core.Logger CreateSupportLogger()
+    {
+        var logger = VibeWareDiagnostics.CreateLogger(SupportAppId);
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => logger.Dispose();
+        return logger;
     }
 
     /// <summary>Reads the cached logging preference while the caller owns the log lock.</summary>

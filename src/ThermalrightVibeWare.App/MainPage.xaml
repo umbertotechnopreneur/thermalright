@@ -1,7 +1,7 @@
 <!-- VBWR B
 
   Project: Thermalright VibeWare
-  Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+  Repository: https://github.com/umbertotechnopreneur/thermalright
   Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 
   File: MainPage.xaml
@@ -578,7 +578,7 @@ VBWR E -->
                                            VerticalAlignment="Center"/>
                                 <HyperlinkButton Style="{StaticResource AboutLinkStyle}" Content="MIT" AutomationProperties.Name="MIT license"
                                                  Foreground="{Binding Foreground, ElementName=ProjectLink}"
-                                                 NavigateUri="https://github.com/umbertotechnopreneur/thermalright-vibeware/blob/main/LICENSE" TargetName="_blank"/>
+                                                 NavigateUri="https://github.com/umbertotechnopreneur/thermalright/blob/main/LICENSE" TargetName="_blank"/>
                             </StackPanel>
                             <HyperlinkButton x:Name="AboutManifesto" Style="{StaticResource AboutLinkStyle}" Margin="0,12,0,0"
                                              NavigateUri="https://umbertogiacobbi.biz/vibeware/manifesto" TargetName="_blank"
@@ -604,7 +604,7 @@ VBWR E -->
                                     </StackPanel>
                                 </HyperlinkButton>
                                 <HyperlinkButton x:Name="ProjectLink" Grid.Column="1" Style="{StaticResource AboutLinkStyle}" AutomationProperties.Name="Source on GitHub"
-                                                 NavigateUri="https://github.com/umbertotechnopreneur/thermalright-vibeware" TargetName="_blank">
+                                                 NavigateUri="https://github.com/umbertotechnopreneur/thermalright" TargetName="_blank">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Style="{StaticResource AboutLinkIcon}" Stroke="{Binding Foreground, ElementName=ProjectLink}"
                                               Data="M6,6 V18 M18,6 V8 C18,12 14,13 6,13 M4,4 A2,2 0 1 0 8,4 A2,2 0 1 0 4,4 M4,20 A2,2 0 1 0 8,20 A2,2 0 1 0 4,20 M16,4 A2,2 0 1 0 20,4 A2,2 0 1 0 16,4"/>

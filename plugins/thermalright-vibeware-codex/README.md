@@ -7,7 +7,7 @@
 
 I use this optional local plugin to show Codex activity on my ThermalrightVibeWare screen. Its Python hook reads Codex lifecycle metadata and writes a small local state file. It sends nothing over the network, does not read transcripts, and never saves prompts, assistant replies, commands, tool arguments, or tool results.
 
-The hook handles all 12 documented events: `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PreToolUse`, `PermissionRequest`, `PostToolUse`, `PreCompact`, `PostCompact`, `SubagentStart`, `SubagentStop`, `Stop`, and `Interrupt`. Each invocation returns `{}` so this display integration cannot approve, block, or steer Codex. The portable Windows ZIP stages its bundled Python with the plugin when I press Prepare; a standalone plugin still needs Python 3.10+ (`py -3` on Windows or `python3` on Linux/macOS).
+The hook handles all 12 documented events: `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PreToolUse`, `PermissionRequest`, `PostToolUse`, `PreCompact`, `PostCompact`, `SubagentStart`, `SubagentStop`, `Stop`, and `Interrupt`. Each invocation returns `{}` so this display integration cannot approve, block, or steer Codex. On Windows, preparation references the separately installed shared Python; a standalone plugin needs Python 3.10+ (`py -3` on Windows or `python3` on Linux/macOS).
 
 ## Prepare locally
 
@@ -15,7 +15,7 @@ From this folder in the official source, run `py -3 -I -B install.py prepare` on
 
 **Update to 0.1.2.** Disable the old plugin in Codex. Run the prepare command from the updated official source. Restart Codex and install or update the local plugin from the Plugins Directory. Check version 0.1.2, then review and trust its hooks. All hooks use Python's isolated mode to exclude the current project and user Python packages from imports.
 
-On Windows, preparation keeps an existing portable Python after checking its files and import paths. An incomplete or unexpected runtime stops preparation with an error. On Linux and macOS, preparation also restricts an existing marketplace and its backup to their owner's permissions.
+On Windows, preparation records the absolute path of the shared interpreter for the hook. If that interpreter is moved, prepare the plugin again. On Linux and macOS, preparation also restricts an existing marketplace and its backup to their owner's permissions.
 
 On Linux and macOS, activity files require an absolute path. The hook rejects symbolic links, ancestors owned by another user, and directories writable by a group or other users, including `/tmp`. Ancestors may belong to root; the three app directories must belong to the current user. Use a private state directory.
 

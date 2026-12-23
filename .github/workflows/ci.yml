@@ -28,7 +28,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     env:
-      # OpenSilver loads tasks from the staged NuGet tree, which cleanup removes.
+      # Keep MSBuild processes from holding the staged NuGet tree open.
       MSBUILDDISABLENODEREUSE: '1'
       DOTNET_CLI_USE_MSBUILD_SERVER: '0'
     strategy:
@@ -50,11 +50,10 @@ jobs:
           $imports = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
           Initialize-WindowsBuildImports -Architecture $architecture -ImportSession $imports -IncludeSolution -IncludeMsi
 
-          ./scripts/build/Build-PhotinoNative.ps1 -Architecture $architecture -ImportSession $imports
-          # The vendored LibreHardwareMonitor source follows its upstream formatting.
-          dotnet format ThermalrightVibeWare.slnx --verify-no-changes --no-restore --exclude third_party/LibreHardwareMonitor
-          if ($LASTEXITCODE -ne 0) { throw 'Format verification failed.' }
           if ($env:RUN_TESTS -eq 'true') {
+            # The vendored LibreHardwareMonitor source follows its upstream formatting.
+            dotnet format ThermalrightVibeWare.slnx --verify-no-changes --no-restore --exclude third_party/LibreHardwareMonitor
+            if ($LASTEXITCODE -ne 0) { throw 'Format verification failed.' }
             dotnet build ThermalrightVibeWare.slnx --configuration Release --no-restore --warnaserror -p:Platform=$architecture
             if ($LASTEXITCODE -ne 0) { throw 'Windows solution build failed.' }
             if ($architecture -eq 'x64') {
@@ -93,8 +92,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - run: dotnet restore src/ThermalrightVibeWare.Photino/ThermalrightVibeWare.Photino.csproj
-      - run: dotnet build src/ThermalrightVibeWare.Photino/ThermalrightVibeWare.Photino.csproj --configuration Release --no-restore --warnaserror
+      - run: dotnet restore src/ThermalrightVibeWare.Gtk/ThermalrightVibeWare.Gtk.csproj
+      - run: dotnet build src/ThermalrightVibeWare.Gtk/ThermalrightVibeWare.Gtk.csproj --configuration Release --no-restore --warnaserror
       - name: Offline state and provider checks (no hardware)
         run: dotnet run --project tests/ThermalrightVibeWare.StudioChecks -c Release
       - name: Offline Linux sensors and NVML checks (no hardware)

@@ -1,7 +1,7 @@
 # VBWR B
 #
 # Project: Thermalright VibeWare
-# Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+# Repository: https://github.com/umbertotechnopreneur/thermalright
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # File: Build-ProductIcon.py
@@ -24,7 +24,7 @@ import struct
 import skia
 
 root = Path(__file__).resolve().parents[2]
-assets = root / 'src/ThermalrightVibeWare.App/Assets'
+assets = root / 'src/ThermalrightVibeWare.Studio/Assets'
 images = []
 for size in (16, 24, 32, 48, 64, 128, 256):
     source = assets / ('thermalright-vibeware-mark.svg' if size <= 32 else 'thermalright-vibeware-app.svg')

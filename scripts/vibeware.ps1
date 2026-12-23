@@ -12,7 +12,10 @@ param(
     [string]$Command,
     [ValidateSet('x64', 'ARM64')][string]$Architecture = 'x64',
     [switch]$PrepareImports,
-    [switch]$Plain
+    [string]$PrerequisiteActionDll,
+    [ValidatePattern('^[0-9a-fA-F]{40}$')][string]$ExpectedThumbprint,
+    [switch]$Plain,
+    [ValidateSet('Debug', 'Release')][string]$PackageConfiguration = 'Debug'
 )
 function Initialize-Winget {
     if (Get-Command winget -ErrorAction SilentlyContinue) { return }
@@ -44,7 +47,7 @@ $repo = Split-Path $PSScriptRoot -Parent
 $linuxOutput = Join-Path $repo 'artifacts/linux-debug'
 $linuxRuntime = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'ThermalrightVibeWare/debug'
 $windowsBuildSession = $null
-$linuxPackages = @('libgtk-3-0t64', 'libwebkit2gtk-4.1-0', 'dpkg-dev', 'clamav', 'clamav-freshclam', 'libssl3t64', 'zlib1g', 'libstdc++6', 'libgcc-s1', 'build-essential', 'pkg-config', 'libgtk-3-dev', 'libwebkit2gtk-4.1-dev', 'libnotify-dev', 'libnotify4', 'libayatana-appindicator3-1', 'python3', 'libegl1', 'libgl1', 'libexpat1')
+$linuxPackages = @('libgtk-4-1', 'dpkg-dev', 'clamav', 'clamav-freshclam', 'libssl3t64', 'zlib1g', 'libstdc++6', 'libgcc-s1', 'python3', 'libegl1', 'libgl1', 'libexpat1')
 $catalog = @(
     @{ Name = 'preflight-check'; Title = 'Inspect readiness'; Hint = 'Read-only tools and platform' },
     @{ Name = 'preflight'; Title = 'Pre-flight'; Hint = 'Install missing build prerequisites' },
@@ -116,7 +119,7 @@ function Get-Readiness {
     $checks['Git'] = [bool](Get-Command git -ErrorAction SilentlyContinue)
     $checks['.NET 10 SDK'] = $false
     if (Get-Command dotnet -ErrorAction SilentlyContinue) {
-        $checks['.NET 10 SDK'] = @(& dotnet --list-sdks | Where-Object { $_ -match '^10\.0\.' }).Count -gt 0
+        $checks['.NET 10 SDK'] = @(& dotnet --list-sdks | Where-Object { $_ -match '^10\.\d+\.' }).Count -gt 0
     }
     if ($IsLinux) {
         $checks['ClamAV signature database'] = Test-ClamAvSignatureDatabase
@@ -128,7 +131,6 @@ function Get-Readiness {
     } elseif ($IsWindows) {
         $checks['Windows Package Manager'] = [bool](Get-Command winget -ErrorAction SilentlyContinue)
         $checks['Microsoft Defender scanner'] = [bool](Get-ChildItem "$env:ProgramData/Microsoft/Windows Defender/Platform/*/MpCmdRun.exe" -ErrorAction SilentlyContinue)
-        $checks['WebView2 runtime'] = (Test-Path "${env:ProgramFiles(x86)}/Microsoft/EdgeWebView/Application") -or (Test-Path "$env:LOCALAPPDATA/Microsoft/EdgeWebView/Application")
         $checks['Visual C++ runtime'] = Test-Path "HKLM:/SOFTWARE/Microsoft/VisualStudio/14.0/VC/Runtimes/$Architecture"
         $checks['Python with pip'] = $false
         if (Get-Command python -ErrorAction SilentlyContinue) {
@@ -166,7 +168,6 @@ function Invoke-Preflight([switch]$Install) {
         $ids = @()
         if (-not $checks['Microsoft Defender scanner']) { throw 'Microsoft Defender scanner is unavailable. Restore the Windows security component before building; preflight does not change Defender settings.' }
         if (-not $checks['Git']) { $ids += 'Git.Git' }
-        if (-not $checks['WebView2 runtime']) { $ids += 'Microsoft.EdgeWebView2Runtime' }
         if (-not $checks['Visual C++ runtime']) { $ids += "Microsoft.VCRedist.2015+.$Architecture" }
         if (-not $checks['.NET 10 SDK']) { $ids += 'Microsoft.DotNet.SDK.10' }
         if (-not $checks['Python with pip']) { $ids += 'Python.Python.3.13' }
@@ -193,30 +194,30 @@ function Invoke-Preflight([switch]$Install) {
     Invoke-Preflight
 }
 function Invoke-LinuxBuild {
+    param([ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug')
     if ($Architecture -ne 'x64') { throw 'Linux builds currently support x64 only.' }
     $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
     # Scope dependency imports to this build, never scan the user's shared cache.
     $env:NUGET_PACKAGES = Join-Path $repo ('artifacts/nuget-stage/' + [guid]::NewGuid().ToString('N'))
     $env:NUGET_HTTP_CACHE_PATH = Join-Path $repo 'artifacts/nuget-http'
-    foreach ($name in @('Photino', 'Cli')) {
+    foreach ($name in @('Gtk', 'Cli')) {
         $project = Join-Path $repo "src/ThermalrightVibeWare.$name/ThermalrightVibeWare.$name.csproj"
-        Invoke-Checked dotnet @('restore', $project, '-p:TargetFramework=net10.0', '-r', 'linux-x64')
+        Invoke-Checked dotnet @('restore', $project, '-p:TargetFramework=net10.0', '-r', 'linux-x64', '-p:SelfContained=false')
     }
     Invoke-Checked clamscan @('--recursive', '--infected', '--no-summary', $env:NUGET_PACKAGES)
-    foreach ($name in @('Photino', 'Cli')) {
+    foreach ($name in @('Gtk', 'Cli')) {
         $project = Join-Path $repo "src/ThermalrightVibeWare.$name/ThermalrightVibeWare.$name.csproj"
         $output = if ($name -eq 'Cli') { Join-Path $linuxOutput 'engine' } else { $linuxOutput }
-        Invoke-Checked dotnet @('publish', $project, '-f', 'net10.0', '-c', 'Debug', '-r', 'linux-x64', '--self-contained', 'true', '--no-restore', '--disable-build-servers', '-o', $output)
+        Invoke-Checked dotnet @('publish', $project, '-f', 'net10.0', '-c', $Configuration, '-r', 'linux-x64', '--self-contained', 'false', '--no-restore', '--disable-build-servers', '-o', $output)
     }
-    & "$PSScriptRoot/build/Build-PhotinoLinux.ps1" -Destination $linuxOutput
     & "$PSScriptRoot/build/Bundle-LinuxPython.ps1" -Destination $linuxOutput
 }
 function Get-WindowsBuildInputKey {
     $inputs = @(
         ':(glob)src/**/*.csproj', ':(glob)third_party/**/*.csproj',
         '*.props', '*.targets', '*.rsp', '*packages.lock.json', ':(icase,glob)**/nuget.config',
-        'global.json', 'native/photino/**', 'theme-runtime/requirements.txt',
-        'scripts/build/Build-PhotinoNative.ps1', 'scripts/build/Bundle-Python.ps1', 'scripts/build/Build-Msi.ps1'
+        'global.json', 'theme-runtime/requirements.txt',
+        'scripts/build/Bundle-Python.ps1', 'scripts/build/Build-Msi.ps1'
     )
     $files = @(git -c core.quotePath=false -C $repo ls-files --cached --others --exclude-standard -- @inputs)
     if ($LASTEXITCODE -ne 0) { throw 'Git could not list the Windows build inputs.' }
@@ -247,6 +248,9 @@ function Close-WindowsBuildSession([switch]$DiscardPackage) {
 }
 
 function Invoke-PreparedWindowsAction([switch]$Reinstall) {
+    if ($Reinstall -and ([string]::IsNullOrWhiteSpace($PrerequisiteActionDll) -or [string]::IsNullOrWhiteSpace($ExpectedThumbprint))) {
+        throw 'Provide -PrerequisiteActionDll and -ExpectedThumbprint for the Windows MSI.'
+    }
     $inputKey = Get-WindowsBuildInputKey
     if ($null -eq $script:windowsBuildSession) {
         if (-not $PrepareImports) {
@@ -265,33 +269,34 @@ function Invoke-PreparedWindowsAction([switch]$Reinstall) {
         try {
             $includeMsi = $Reinstall -or -not $Command
             Initialize-WindowsBuildImports -Architecture $Architecture -ImportSession $windowsBuildSession.Imports -IncludeMsi:$includeMsi
-            Write-Host 'Import preparation completed. Building the native bridge.'
-            & "$PSScriptRoot/build/Build-PhotinoNative.ps1" -Architecture $Architecture -ImportSession $windowsBuildSession.Imports
+            Write-Host 'Windows import preparation completed.'
             if ((Get-WindowsBuildInputKey) -cne $inputKey) { throw 'Windows build inputs changed during preparation. Run the build again to stage the current inputs.' }
         }
         catch { Close-WindowsBuildSession; throw }
     }
     else {
         $preparedFiles = @(
-            "artifacts/native/photino-memory/$Architecture/Photino.Native.dll",
             'artifacts/obj/ThermalrightVibeWare.Cli/project.assets.json',
-            'artifacts/obj/ThermalrightVibeWare.Photino/project.assets.json'
+            'artifacts/obj/ThermalrightVibeWare.WinUI/project.assets.json'
         )
         $missing = $preparedFiles | Where-Object { -not (Test-Path -LiteralPath (Join-Path $repo $_) -PathType Leaf) } | Select-Object -First 1
         if ($windowsBuildSession.InputKey -cne $inputKey -or $missing) {
             throw 'Windows build inputs changed or prepared output is missing. Choose Clean generated files, then build again to prepare the current inputs.'
         }
-        Write-Host 'Reusing the current console session imports, restore and native bridge.'
+        Write-Host 'Reusing the imports and restore from the current console session.'
     }
 
     $keepPackage = $null
     try {
         if ($Reinstall) {
-            Invoke-Reinstall -Architecture $Architecture -ImportSession $windowsBuildSession.Imports -CompletedMsiPath ([ref]$keepPackage)
+            Invoke-Reinstall -Architecture $Architecture -ImportSession $windowsBuildSession.Imports `
+                -PrerequisiteActionDll $PrerequisiteActionDll -ExpectedThumbprint $ExpectedThumbprint `
+                -CompletedMsiPath ([ref]$keepPackage)
         } else {
-            Invoke-Package -Architecture $Architecture -Configuration Debug -ImportSession $windowsBuildSession.Imports
+            Invoke-Package -Architecture $Architecture -Configuration $PackageConfiguration -ImportSession $windowsBuildSession.Imports
             $runtime = 'win-' + $Architecture.ToLowerInvariant()
-            $keepPackage = Join-Path $repo "artifacts/packages/ThermalrightVibeWare-$runtime-preview.zip"
+            $suffix = if ($PackageConfiguration -eq 'Release') { 'release' } else { 'preview' }
+            $keepPackage = Join-Path $repo "artifacts/packages/ThermalrightVibeWare-$runtime-$suffix.zip"
         }
     }
     finally {
@@ -305,6 +310,7 @@ function Invoke-Selection([string]$Name) {
             Write-Host 'TermalRight VibeWare | Umberto Giacobbi'
             Write-Host 'pwsh -NoProfile -File ./scripts/vibeware.ps1 <command> [-Architecture x64|ARM64] [-PrepareImports] [-Plain]'
             Write-Host 'Windows: omit the command and pass -PrepareImports to reuse prepared inputs across builds in the same menu.'
+            Write-Host 'Use package -PackageConfiguration Release for a release distribution. The default is Debug.'
             foreach ($item in $catalog) { Write-Host ('{0,-18} {1} — {2}' -f $item.Name, $item.Title, $item.Hint) }
             Write-Host 'Linux: local theme preview and sensor diagnostics; USB, audio and media are unavailable. Themes run Python code; use only the official repository.'
         }
@@ -344,8 +350,9 @@ function Invoke-Selection([string]$Name) {
         }
         'package' {
             if ($IsLinux) {
+                $linuxOutput = Join-Path $repo ('artifacts/linux-' + $PackageConfiguration.ToLowerInvariant())
                 Invoke-Preflight
-                Invoke-LinuxBuild
+                Invoke-LinuxBuild -Configuration $PackageConfiguration
                 & "$PSScriptRoot/build/Build-Deb.ps1" -PayloadPath $linuxOutput
                 $version = (Get-Content "$repo/installer/Version.txt" -Raw).Trim()
                 & "$PSScriptRoot/maintenance/Clean-BuildOutputs.ps1" -KeepPackagePath "$repo/artifacts/packages/thermalright-vibeware_${version}_amd64.deb"

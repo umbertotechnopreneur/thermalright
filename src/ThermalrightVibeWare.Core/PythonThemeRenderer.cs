@@ -1,7 +1,7 @@
 /* VBWR B
  *
  * Project: Thermalright VibeWare
- * Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+ * Repository: https://github.com/umbertotechnopreneur/thermalright
  * Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
  *
  * File: PythonThemeRenderer.cs
@@ -295,15 +295,11 @@ public sealed class PythonThemeRenderer : IDisposable
         if (!File.Exists(script)) { throw new IOException("The theme-runtime/worker.py file is missing."); }
         var linux = OperatingSystem.IsLinux();
         if (!linux && !OperatingSystem.IsWindows()) { throw new PlatformNotSupportedException("The theme worker supports Windows and Linux only."); }
-        var bundledPython = linux ? "/usr/bin/python3" : Path.Combine(AppContext.BaseDirectory, "python", "python.exe");
         var linuxManifest = Path.Combine(AppContext.BaseDirectory, "python", "linux-runtime.json");
         var linuxPackages = Path.Combine(AppContext.BaseDirectory, "python", "site-packages");
         if (linux && (!File.Exists(linuxManifest) || !Directory.Exists(linuxPackages)))
         { throw new IOException("The packaged Linux Python dependencies are missing. Rebuild the complete Linux payload."); }
-        var configured = Environment.GetEnvironmentVariable("THERMALRIGHT_VIBEWARE_PYTHON");
-        var executable = !string.IsNullOrWhiteSpace(configured) ? configured : bundledPython;
-        if (!Path.IsPathFullyQualified(executable) || !File.Exists(executable))
-        { throw new IOException("The bundled Python runtime is missing. THERMALRIGHT_VIBEWARE_PYTHON may specify an existing absolute interpreter path for development."); }
+        var executable = SharedPython.Resolve();
         var start = new ProcessStartInfo(executable)
         {
             UseShellExecute = false,
@@ -330,8 +326,8 @@ public sealed class PythonThemeRenderer : IDisposable
                 manifest = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
                 if manifest.get("version") != 1 or manifest.get("architecture") != "x64":
                     raise RuntimeError("Unsupported Linux Python dependency manifest")
-                if list(sys.version_info[:2]) != [manifest.get("major"), manifest.get("minor")] or platform.machine() != "x86_64":
-                    raise RuntimeError("Linux Python version or architecture does not match the packaged wheels; rebuild the package for this interpreter")
+                if sys.version_info.major != manifest.get("major") or platform.machine() != "x86_64":
+                    raise RuntimeError("Linux Python major version or architecture does not match the package")
                 sys.path[:0] = [sys.argv[2], str(pathlib.Path(sys.argv[3]).parent)]
                 sys.argv = [sys.argv[3]]
                 runpy.run_path(sys.argv[0], run_name="__main__")
@@ -342,7 +338,31 @@ public sealed class PythonThemeRenderer : IDisposable
         }
         else
         {
+            var manifest = Path.Combine(AppContext.BaseDirectory, "python", "windows-runtime.json");
+            var packages = Path.Combine(AppContext.BaseDirectory, "python", "Lib", "site-packages");
+            if (!File.Exists(manifest) || !Directory.Exists(packages))
+            { throw new IOException("The packaged Python theme modules are missing. Reinstall the complete application package."); }
+            start.ArgumentList.Add("-I");
+            start.ArgumentList.Add("-S");
+            start.ArgumentList.Add("-B");
+            start.ArgumentList.Add("-X");
+            start.ArgumentList.Add("utf8");
             start.ArgumentList.Add("-u");
+            start.ArgumentList.Add("-c");
+            start.ArgumentList.Add("""
+                import json, pathlib, runpy, sys, sysconfig
+                manifest = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+                if manifest.get("version") != 1 or manifest.get("architecture") not in ("x64", "arm64"):
+                    raise RuntimeError("Unsupported Python module manifest; reinstall Thermalright VibeWare.")
+                expected = {"x64": "win-amd64", "arm64": "win-arm64"}[manifest["architecture"]]
+                if sys.implementation.name != "cpython" or sys.version_info.major != 3 or sysconfig.get_platform().lower() != expected:
+                    raise RuntimeError("Install shared CPython 3 for " + manifest["architecture"] + " from https://www.python.org/downloads/windows/.")
+                sys.path[:0] = [sys.argv[2], str(pathlib.Path(sys.argv[3]).parent)]
+                sys.argv = [sys.argv[3]]
+                runpy.run_path(sys.argv[0], run_name="__main__")
+                """);
+            start.ArgumentList.Add(manifest);
+            start.ArgumentList.Add(packages);
             start.ArgumentList.Add(script);
         }
         start.Environment["PYTHONIOENCODING"] = "utf-8";
@@ -350,7 +370,7 @@ public sealed class PythonThemeRenderer : IDisposable
         lastDiagnostic = "";
         try { worker = Process.Start(start) ?? throw new IOException("Python could not start."); }
         catch (Exception error) when (error is System.ComponentModel.Win32Exception or IOException)
-        { throw new IOException("Python theme runtime unavailable. Rebuild the complete platform payload, or set THERMALRIGHT_VIBEWARE_PYTHON to an absolute compatible interpreter path. " + error.Message, error); }
+        { throw new IOException("Shared Python is unavailable. Install CPython 3 for this architecture from https://www.python.org/downloads/windows/. " + error.Message, error); }
         _ = ReadDiagnosticsAsync(worker);
     }
 

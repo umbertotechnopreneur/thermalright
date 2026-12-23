@@ -1,6 +1,6 @@
 /* VBWR B
  * Project: Thermalright VibeWare
- * Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+ * Repository: https://github.com/umbertotechnopreneur/thermalright
  * Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
  * Purpose: Studio navigation, workspace selection and preference commands.
  * Created with AI: OpenAI Codex; studio state refactor; 2026-11-08.

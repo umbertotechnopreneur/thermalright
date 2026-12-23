@@ -1,7 +1,7 @@
 <!-- VBWR B
 
   Project: Thermalright VibeWare
-  Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+  Repository: https://github.com/umbertotechnopreneur/thermalright
   Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 
   File: Package.wxs
@@ -19,7 +19,7 @@
 VBWR E -->
 
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
-     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+     xmlns:netfx="http://wixtoolset.org/schemas/v4/wxs/netfx">
   <Package Name="TermalRight VibeWare" Manufacturer="Umberto Giacobbi" Version="$(var.ProductVersion)"
            UpgradeCode="0E45EA55-B9C3-44D2-AD0A-D3BB78B53096" Scope="perUser" InstallerVersion="500">
     <!-- The new package must release the old app/driver before the old MSI removes files. -->
@@ -28,9 +28,15 @@ VBWR E -->
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
     <Icon Id="ProductIcon" SourceFile="$(var.PayloadRoot)\Assets\thermalright-vibeware.ico" />
     <Property Id="ARPPRODUCTICON" Value="ProductIcon" />
-    <Property Id="ARPURLINFOABOUT" Value="https://github.com/umbertotechnopreneur/thermalright-vibeware" />
+    <Property Id="ARPURLINFOABOUT" Value="https://umbertogiacobbi.biz/thermalright-vibeware/" />
+    <Property Id="ARPHELPLINK" Value="https://umbertogiacobbi.biz/contacts/" />
+    <Property Id="VibeWareRuntimeDescription" Value="$(var.RuntimeDescription)" />
+    <Property Id="VibeWareInstallScope" Value="Per-user installation" />
+    <Binary Id="VibeWareSetupIcon" SourceFile="$(var.GeneratedRoot)\Setup.ico" />
+    <netfx:DotNetCompatibilityCheck Property="VibeWareDotNetResult" Platform="$(var.RuntimeArchitecture)"
+                                     RuntimeType="core" RollForward="latestMinor" Version="$(var.RuntimeVersion)" />
     <Property Id="ARPCOMMENTS" Value="Preview build $(var.SourceRevision)" />
-    <!-- WixUI_Minimal supplies ARPNOMODIFY. -->
+    <Property Id="ARPNOMODIFY" Value="1" />
     <!-- Preview assemblies can have the same FileVersion. Replace the complete
          owned payload during an in-place major upgrade or repair. Settings and
          user themes live outside this tree. -->
@@ -38,18 +44,14 @@ VBWR E -->
     <!-- Setup owns shutdown and never restores USB output after an upgrade. -->
     <Property Id="MSIRESTARTMANAGERCONTROL" Value="DisableShutdown" />
     <Property Id="MSIDISABLERMRESTART" Value="1" />
-    <ui:WixUI Id="WixUI_Minimal" />
-    <UIRef Id="WixUI_ErrorProgressText" />
+    <UIRef Id="VibeWareInstallerUI" />
     <Property Id="TRV_START_AFTER_INSTALL" Value="1" />
-    <Property Id="TRV_SEE_LATEST_NEWS" Value="1" />
-    <WixVariable Id="WixUILicenseRtf" Value="$(var.InstallerRoot)\License.rtf" />
     <Binary Id="SetupGate" SourceFile="$(var.SetupGate)" />
     <CustomAction Id="BeginSetupGate" BinaryRef="SetupGate" DllEntry="BeginSetup" Execute="deferred" Impersonate="yes" Return="check" />
     <CustomAction Id="RollbackSetupGate" BinaryRef="SetupGate" DllEntry="EndSetup" Execute="rollback" Impersonate="yes" Return="check" />
     <CustomAction Id="CommitSetupGate" BinaryRef="SetupGate" DllEntry="EndSetup" Execute="commit" Impersonate="yes" Return="check" />
     <!-- Completion actions run only from the visible success dialog, after commit. -->
     <CustomAction Id="StartThermalrightVibeWareAfterInstall" BinaryRef="SetupGate" DllEntry="StartThermalrightVibeWareAfterInstall" Execute="immediate" Return="ignore" />
-    <CustomAction Id="SeeLatestThermalrightVibeWareNews" BinaryRef="SetupGate" DllEntry="SeeLatestThermalrightVibeWareNews" Execute="immediate" Return="ignore" />
     <Binary Id="SetupActions" SourceFile="$(var.SetupHelper)" />
     <!-- Close before InstallValidate enumerates in-use files. This changes runtime
          state only; service/file cleanup remains in the deferred transaction. -->
@@ -68,6 +70,7 @@ VBWR E -->
                   ExeCommand="--cleanup --ui-level [UILevel]"
                   Execute="immediate" Return="check" />
     <InstallExecuteSequence>
+      <Custom Action="override Wix4NetFxDotNetCompatibilityCheck_$(sys.BUILDARCHSHORT)" Before="LaunchConditions" Condition="NOT Installed" />
       <Custom Action="RollbackSetupGate" After="InstallInitialize" Condition="NOT UPGRADINGPRODUCTCODE" />
       <Custom Action="BeginSetupGate" After="RollbackSetupGate" Condition="NOT UPGRADINGPRODUCTCODE" />
       <Custom Action="CommitSetupGate" After="BeginSetupGate" Condition="NOT UPGRADINGPRODUCTCODE" />
@@ -81,27 +84,22 @@ VBWR E -->
               Condition="NOT Installed AND NOT UPGRADINGPRODUCTCODE" />
     </InstallExecuteSequence>
     <UI>
-      <Dialog Id="ThermalrightVibeWareComplete" Width="370" Height="270" Title="TermalRight VibeWare Setup" NoMinimize="yes">
-        <Control Id="Title" Type="Text" X="24" Y="26" Width="322" Height="40" NoPrefix="yes"
-                 Text="{\WixUI_Font_Bigger}TermalRight VibeWare setup is complete" />
-        <Control Id="Description" Type="Text" X="24" Y="73" Width="322" Height="36" NoPrefix="yes"
-                 Text="TermalRight VibeWare requests administrator access when it starts. Windows asks for your approval. Themes run with the same rights." />
-        <Control Id="StartAfterInstall" Type="CheckBox" X="24" Y="117" Width="322" Height="18"
+      <Dialog Id="ThermalrightVibeWareComplete" Width="320" Height="240" Title="[ProductName] Setup" NoMinimize="yes">
+        <Control Id="Logo" Type="Icon" X="18" Y="23" Width="44" Height="44" Text="VibeWareSetupIcon" />
+        <Control Id="Heading" Type="Text" X="76" Y="21" Width="226" Height="24" NoPrefix="yes"
+                 Text="{\VibeWareInstallerHeading}Installation successful" />
+        <Control Id="Details" Type="Text" X="76" Y="51" Width="226" Height="16" NoPrefix="yes"
+                 Text="{\VibeWareInstallerFont}Version [ProductVersion] · [VibeWareInstallScope]" />
+        <Control Id="Description" Type="Text" X="76" Y="73" Width="226" Height="35" NoPrefix="yes"
+                 Text="{\VibeWareInstallerFont}The app asks for administrator access at startup. Themes run Python code with the app's permissions. Download themes only from the official repository." />
+        <Control Id="StartAfterInstall" Type="CheckBox" X="76" Y="147" Width="226" Height="18"
                  Property="TRV_START_AFTER_INSTALL" CheckBoxValue="1" Text="Start after install"
                  Hidden="yes" ShowCondition="NOT Installed AND NOT REMOVE AND UILevel = 5" />
-        <Control Id="SeeLatestNews" Type="CheckBox" X="24" Y="149" Width="322" Height="18"
-                 Property="TRV_SEE_LATEST_NEWS" CheckBoxValue="1" Text="See the latest news"
-                 Hidden="yes" ShowCondition="NOT Installed AND NOT REMOVE AND UILevel = 5" />
-        <Control Id="NewsDestination" Type="Text" X="39" Y="170" Width="307" Height="28" NoPrefix="yes"
-                 Text="TermalRight VibeWare releases on GitHub" Hidden="yes"
-                 ShowCondition="NOT Installed AND NOT REMOVE AND UILevel = 5" />
-        <Control Id="Divider" Type="Line" X="0" Y="234" Width="370" Height="0" />
-        <Control Id="Finish" Type="PushButton" X="290" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="Finish">
+        <Control Id="Divider" Type="Line" X="0" Y="203" Width="320" Height="0" />
+        <Control Id="Finish" Type="PushButton" X="246" Y="213" Width="56" Height="17" Default="yes" Cancel="yes" Text="Finish">
           <Publish Event="DoAction" Value="StartThermalrightVibeWareAfterInstall" Order="1"
                    Condition="TRV_START_AFTER_INSTALL = 1 AND NOT Installed AND NOT REMOVE AND UILevel = 5" />
-          <Publish Event="DoAction" Value="SeeLatestThermalrightVibeWareNews" Order="2"
-                   Condition="TRV_SEE_LATEST_NEWS = 1 AND NOT Installed AND NOT REMOVE AND UILevel = 5" />
-          <Publish Event="EndDialog" Value="Return" Order="3" />
+          <Publish Event="EndDialog" Value="Return" Order="2" />
         </Control>
       </Dialog>
       <ProgressText Action="CloseThermalrightVibeWare" Message="Closing TermalRight VibeWare..." />
@@ -109,9 +107,8 @@ VBWR E -->
       <ProgressText Action="CleanupFreshThermalrightVibeWare" Message="Removing previous TermalRight VibeWare files and registration..." />
     </UI>
     <InstallUISequence>
-      <!-- Replace WixUI's overridable success sequence, retaining its other dialogs. -->
-      <Show Dialog="ExitDialog" Sequence="1" Condition="0" />
-      <Show Dialog="ThermalrightVibeWareComplete" OnExit="success" />
+      <Custom Action="override Wix4NetFxDotNetCompatibilityCheck_$(sys.BUILDARCHSHORT)" Before="LaunchConditions" Condition="UILevel = 5 AND NOT Installed" />
+      <Show Dialog="ThermalrightVibeWareComplete" OnExit="success" Condition='UILevel = 5 AND NOT (REMOVE = "ALL")' />
     </InstallUISequence>
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="PublisherFolder" Name="Umberto Giacobbi.biz">

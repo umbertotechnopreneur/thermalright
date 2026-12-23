@@ -1,7 +1,7 @@
 /* VBWR B
  *
  * Project: Thermalright VibeWare
- * Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+ * Repository: https://github.com/umbertotechnopreneur/thermalright
  * Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
  *
  * File: OnlineArtistProvider.cs
@@ -39,7 +39,7 @@ public sealed class OnlineArtistProvider : IArtistProvider
     /// <summary>Configures bounded public-data requests and local artist caching.</summary>
     public OnlineArtistProvider()
     {
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("ThermalrightVibeWare/0.1.10 (+https://github.com/umbertotechnopreneur/thermalright-vibeware)");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("ThermalrightVibeWare/0.1.10 (+https://github.com/umbertotechnopreneur/thermalright)");
     }
 
     /// <summary>Returns cached artist facts and schedules a bounded lookup when needed.</summary>

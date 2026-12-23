@@ -1,7 +1,7 @@
 <!-- VBWR B
 
   Project: Thermalright VibeWare
-  Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+  Repository: https://github.com/umbertotechnopreneur/thermalright
   Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 
   File: ThermalrightVibeWare.Core.csproj
@@ -37,5 +37,10 @@ VBWR E -->
     <ProjectReference Include="../ThermalrightVibeWare.Backends.Linux/ThermalrightVibeWare.Backends.Linux.csproj" />
     <!-- Windows drawing and artist integration stay out of the Linux sensor engine. -->
     <Compile Remove="PanelFrameRenderer.cs;RasterImage.cs;OnlineArtistProvider.cs;WindowsDashboardProviders.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/VibeWareDiagnostics.cs" Link="Diagnostics/VibeWareDiagnostics.cs" />
+    <PackageReference Include="Serilog" Version="4.4.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
   </ItemGroup>
 </Project>

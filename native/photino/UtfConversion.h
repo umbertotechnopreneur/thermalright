@@ -1,6 +1,6 @@
 /* VBWR B
  * Project: Thermalright VibeWare
- * Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+ * Repository: https://github.com/umbertotechnopreneur/thermalright
  * Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
  * File: UtfConversion.h
  * Purpose: Returns owned UTF-8/UTF-16 conversions for the source-built Photino host.

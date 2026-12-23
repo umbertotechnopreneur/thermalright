@@ -1,7 +1,7 @@
 /* VBWR B
  *
  * Project: Thermalright VibeWare
- * Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+ * Repository: https://github.com/umbertotechnopreneur/thermalright
  * Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
  *
  * File: PanelContract.cs
@@ -121,6 +121,10 @@ public interface IStudioWindowActions
 {
     bool CanMinimizeToTray { get; }
     bool CanRestartAsAdministrator => false;
+    bool CanEmailDiagnostics => false;
+
+    /// <summary>Creates a local ZIP and opens an email draft for the user's review.</summary>
+    Task<string> EmailDiagnosticsAsync() => throw new PlatformNotSupportedException();
 
     /// <summary>Requests a guarded restart with administrator rights.</summary>
     Task<bool> RestartAsAdministratorAsync() => Task.FromResult(false);

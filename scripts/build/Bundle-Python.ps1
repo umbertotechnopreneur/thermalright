@@ -1,11 +1,11 @@
 # VBWR B
 #
 # Project: Thermalright VibeWare
-# Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+# Repository: https://github.com/umbertotechnopreneur/thermalright
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # File: Bundle-Python.ps1
-# Purpose: Stages approved Python/runtime dependencies for the source-built distribution.
+# Purpose: Stages pinned Python modules for the separately installed Python runtime.
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
 # Manifesto: https://umbertogiacobbi.biz/vibeware/manifesto
@@ -32,23 +32,14 @@ if (-not $IsWindows) { throw 'Windows Python imports require Windows.' }
 if (-not $PrepareImports -and [string]::IsNullOrWhiteSpace($Destination)) { throw 'Specify -Destination when bundling Python.' }
 
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$version = '3.13.16'
-$pythonTag = '313'
-# Archive digests from https://www.python.org/ftp/python/3.13.16/windows-3.13.16.json.
+$version = '3.14'
 $architectureTag = if ($Architecture -eq 'ARM64') { 'arm64' } else { 'amd64' }
 $platformTag = if ($Architecture -eq 'ARM64') { 'win_arm64' } else { 'win_amd64' }
-$expectedPythonSha256 = if ($Architecture -eq 'ARM64') {
-    '68ce5ef796aa68dca7661d47164b0a6232a5f3d14f81ae2736150155c3ea8574'
-} else {
-    '589dc1e9d02549ca5f680710307ff9b77f6e3ffc4aa3efccd7fa54eeeafac94b'
-}
 $requirements = Join-Path $repo 'theme-runtime/requirements.txt'
 $requirementsSha256 = (Get-FileHash -LiteralPath $requirements -Algorithm SHA256).Hash.ToLowerInvariant()
 $cache = Join-Path $repo "artifacts/python-cache/$version/$architectureTag/$requirementsSha256"
-$pythonArchiveName = "python-$version-embeddable-$architectureTag.zip"
-$pythonArchive = Join-Path $cache $pythonArchiveName
 $wheelCache = Join-Path $cache 'wheels'
-$preparedPython = Join-Path $cache 'python'
+$preparedModules = Join-Path $cache 'modules'
 $scan = Join-Path $PSScriptRoot '../maintenance/Assert-DefenderClean.ps1'
 
 <#
@@ -156,22 +147,6 @@ function Copy-ThemeRuntime([string]$Engine) {
 }
 
 $pins = @(Read-PinnedRequirements $requirements)
-$pythonUrl = "https://www.python.org/ftp/python/$version/$pythonArchiveName"
-if (-not (Test-Path -LiteralPath $pythonArchive)) {
-    if (-not $PrepareImports) { throw 'Python imports must be prepared before packaging.' }
-    New-Item -ItemType Directory -Path $cache -Force | Out-Null
-    $partial = "$pythonArchive.$([guid]::NewGuid().ToString('N')).part"
-    try {
-        Invoke-WebRequest -Uri $pythonUrl -OutFile $partial -MaximumRedirection 3
-        Assert-Hash $partial $expectedPythonSha256
-        Move-Item -LiteralPath $partial -Destination $pythonArchive
-    } finally {
-        if (Test-Path -LiteralPath $partial) { Remove-Item -LiteralPath $partial -Force }
-    }
-}
-Assert-Hash $pythonArchive $expectedPythonSha256
-& $scan -Path $pythonArchive -Source $pythonUrl -ImportSession $ImportSession -ScanNewImport:$PrepareImports
-
 if (-not (Test-Path -LiteralPath $wheelCache)) {
     if (-not $PrepareImports) { throw 'Python wheels must be prepared before packaging.' }
     $command = Get-Command $HostPython -ErrorAction SilentlyContinue
@@ -184,10 +159,11 @@ if (-not (Test-Path -LiteralPath $wheelCache)) {
     if ($LASTEXITCODE -ne 0) {
         throw "'$HostPython' has no working pip. Install pip on the packaging PC or pass -HostPython <path>."
     }
+    New-Item -ItemType Directory -Path $cache -Force | Out-Null
     $staging = "$wheelCache.$([guid]::NewGuid().ToString('N')).stage"
     New-Item -ItemType Directory -Path $staging -Force | Out-Null
-    & $HostPython -m pip --isolated download --no-cache-dir --disable-pip-version-check --index-url https://pypi.org/simple --only-binary=:all: --no-deps --implementation cp --python-version 3.13 --abi cp313 --platform $platformTag --dest $staging --requirement $requirements
-    if ($LASTEXITCODE -ne 0) { throw "pip could not download CPython 3.13 $platformTag wheels. Partial files remain in $staging" }
+    & $HostPython -m pip --isolated download --no-cache-dir --disable-pip-version-check --index-url https://pypi.org/simple --only-binary=:all: --no-deps --implementation cp --python-version 3.14 --abi cp314 --platform $platformTag --dest $staging --requirement $requirements
+    if ($LASTEXITCODE -ne 0) { throw "pip could not download CPython 3.14 $platformTag wheels. Partial files remain in $staging" }
     Move-Item -LiteralPath $staging -Destination $wheelCache
 }
 $wheels = @(Get-ChildItem -LiteralPath $wheelCache -Filter '*.whl' -File | Sort-Object Name)
@@ -205,14 +181,16 @@ if ($PrepareImports) {
 foreach ($wheel in $wheels) {
     & $scan -Path $wheel.FullName -Source 'https://pypi.org/; pinned wheel' -ImportSession $ImportSession -ScanNewImport:$PrepareImports
 }
-if ($PrepareImports -and -not (Test-Path -LiteralPath $preparedPython)) {
-    $temporary = "$preparedPython.$([guid]::NewGuid().ToString('N')).stage"
-    Expand-Archive -LiteralPath $pythonArchive -DestinationPath $temporary
+if ($PrepareImports -and -not (Test-Path -LiteralPath $preparedModules)) {
+    $temporary = "$preparedModules.$([guid]::NewGuid().ToString('N')).stage"
+    New-Item -ItemType Directory -Path $temporary -Force | Out-Null
     foreach ($wheel in $wheels) { Expand-Wheel $wheel.FullName $temporary }
-    Move-Item -LiteralPath $temporary -Destination $preparedPython
+    @{ version = 1; major = 3; minor = 14; architecture = $Architecture.ToLowerInvariant() } |
+        ConvertTo-Json | Set-Content -LiteralPath (Join-Path $temporary 'windows-runtime.json') -Encoding utf8NoBOM
+    Move-Item -LiteralPath $temporary -Destination $preparedModules
 }
-& $scan -Path $preparedPython -Source "Extracted Python $version and pinned PyPI wheels" -ImportSession $ImportSession -ScanNewImport:$PrepareImports
-if (-not (Test-Path -LiteralPath (Join-Path $preparedPython 'python.exe') -PathType Leaf)) { throw 'The staged Python executable is missing.' }
+& $scan -Path $preparedModules -Source 'Extracted pinned PyPI wheels' -ImportSession $ImportSession -ScanNewImport:$PrepareImports
+if (-not (Test-Path -LiteralPath (Join-Path $preparedModules 'windows-runtime.json') -PathType Leaf)) { throw 'The staged Python module manifest is missing.' }
 if ($PrepareImports) { return }
 
 $destination = [IO.Path]::GetFullPath($Destination)
@@ -220,10 +198,7 @@ $engine = Join-Path $destination 'engine'
 $pythonDestination = Join-Path $engine 'python'
 $pythonStage = Join-Path $engine "python.$([guid]::NewGuid().ToString('N')).stage"
 New-Item -ItemType Directory -Path $engine -Force | Out-Null
-Copy-Item -LiteralPath $preparedPython -Destination $pythonStage -Recurse
-$pth = Join-Path $pythonStage "python$pythonTag._pth"
-@("python$pythonTag.zip", '.', 'Lib/site-packages', '../theme-runtime', 'import site') |
-    Set-Content -LiteralPath $pth -Encoding ascii
+Copy-Item -LiteralPath $preparedModules -Destination $pythonStage -Recurse
 
 if (Test-Path -LiteralPath $pythonDestination) {
     $artifactsRoot = [System.IO.Path]::GetFullPath((Join-Path $repo 'artifacts'))
@@ -244,4 +219,4 @@ if (Test-Path -LiteralPath $pythonDestination) {
 }
 Move-Item -LiteralPath $pythonStage -Destination $pythonDestination
 Copy-ThemeRuntime $engine
-Write-Host "Bundled Python $version $platformTag with $($wheels.Count) pinned PyPI wheels in $pythonDestination"
+Write-Host "Bundled $($wheels.Count) pinned PyPI wheels for shared Python $version $platformTag in $pythonDestination"

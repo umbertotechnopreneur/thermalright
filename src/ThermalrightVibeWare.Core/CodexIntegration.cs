@@ -1,7 +1,7 @@
 /* VBWR B
  *
  * Project: Thermalright VibeWare
- * Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+ * Repository: https://github.com/umbertotechnopreneur/thermalright
  * Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
  *
  * File: CodexIntegration.cs
@@ -99,9 +99,7 @@ public static class CodexIntegration
         var source = ThemeCatalog.FindContentDirectory("plugins");
         var script = source is null ? null : Path.Combine(source, PluginName, "install.py");
         if (script is null || !File.Exists(script)) { throw new FileNotFoundException("The bundled Thermalright VibeWare Codex plugin is missing."); }
-        var configured = Environment.GetEnvironmentVariable("THERMALRIGHT_VIBEWARE_PYTHON");
-        var bundled = Path.Combine(AppContext.BaseDirectory, "python", "python.exe");
-        var executable = !string.IsNullOrWhiteSpace(configured) ? configured : File.Exists(bundled) ? bundled : "python";
+        var executable = SharedPython.Resolve();
         using var process = new Process();
         process.StartInfo = new ProcessStartInfo(executable)
         {
@@ -113,8 +111,23 @@ public static class CodexIntegration
         };
         process.StartInfo.ArgumentList.Add("-I");
         process.StartInfo.ArgumentList.Add("-B");
+        process.StartInfo.ArgumentList.Add("-X");
+        process.StartInfo.ArgumentList.Add("utf8");
+        process.StartInfo.ArgumentList.Add("-c");
+        process.StartInfo.ArgumentList.Add("""
+            import runpy, sys, sysconfig
+            expected = sys.argv[1]
+            supported = sys.implementation.name == "cpython" and sys.version_info.major == 3 and (
+                not expected or sysconfig.get_platform().lower() == expected)
+            if not supported:
+                raise RuntimeError("Install the required shared CPython interpreter from https://www.python.org/downloads/windows/.")
+            sys.argv = [sys.argv[2], "prepare"]
+            runpy.run_path(sys.argv[0], run_name="__main__")
+            """);
+        process.StartInfo.ArgumentList.Add(OperatingSystem.IsWindows()
+            ? SharedPython.RuntimeArchitecture() == "arm64" ? "win-arm64" : "win-amd64"
+            : "");
         process.StartInfo.ArgumentList.Add(script);
-        process.StartInfo.ArgumentList.Add("prepare");
         if (!process.Start()) { throw new IOException("The local Python plugin preparer could not start."); }
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(10));
@@ -123,7 +136,7 @@ public static class CodexIntegration
             var output = ReadBoundedAsync(process.StandardOutput, deadline.Token);
             var errors = ReadBoundedAsync(process.StandardError, deadline.Token);
             await Task.WhenAll(process.WaitForExitAsync(deadline.Token), output, errors);
-            if (process.ExitCode != 0) { throw new IOException("Could not prepare the local Codex plugin. Its files were not enabled or trusted in Codex."); }
+            if (process.ExitCode != 0) { throw new IOException("Could not prepare the local Codex plugin. On Windows install shared CPython 3 for this architecture from https://www.python.org/downloads/windows/. Its files were not enabled or trusted in Codex."); }
         }
         catch
         {

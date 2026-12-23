@@ -1,7 +1,7 @@
 # VBWR B
 #
 # Project: Thermalright VibeWare
-# Repository: https://github.com/umbertotechnopreneur/thermalright-vibeware
+# Repository: https://github.com/umbertotechnopreneur/thermalright
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # File: Install-Local.ps1
@@ -300,7 +300,7 @@ try {
         DisplayName = 'TermalRight VibeWare'; Publisher = 'Umberto Giacobbi'; DisplayIcon = $installedIcon
         InstallLocation = $releasePath; UninstallString = $uninstallCommand
         DisplayVersion = (Get-Item -LiteralPath $installedExecutable).VersionInfo.ProductVersion
-        InstallDate = (Get-Date).ToString('yyyyMMdd'); URLInfoAbout = 'https://github.com/umbertotechnopreneur/thermalright-vibeware'
+        InstallDate = (Get-Date).ToString('yyyyMMdd'); URLInfoAbout = 'https://github.com/umbertotechnopreneur/thermalright'
     }.GetEnumerator()) {
         New-ItemProperty -LiteralPath $uninstallKey -Name $property.Key -Value $property.Value -PropertyType String -Force | Out-Null
     }

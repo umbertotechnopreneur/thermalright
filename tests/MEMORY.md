@@ -1,19 +1,19 @@
-# Local memory checks
 
-Each execution needs the owner's explicit approval. These checks do not run in CI or open a USB device.
+# Local studio and memory checks
 
-- `tests/ThermalrightVibeWare.StudioChecks` checks the UI-independent session with a fake client and no window: output and rotation, deferred startup cancellation, failed-session recovery, settings/palette round trips, and draining a held request on shutdown. Build the project, then run its Release executable only after approval.
-- `python -B tests/check_palette.py` checks semantic names, inheritance, light/dark precedence, numeric-series compatibility and invalid values. It imports no renderer or hardware provider. Execution needs approval too.
+Get the owner's explicit approval before running any of these checks. The shared
+Studio and Linux backend checks use synthetic data and run without a GUI, live
+sensors or USB writes.
 
-- Build `tests/ThermalrightVibeWare.MemoryChecks/ThermalrightVibeWare.MemoryChecks.csproj` in Release x64, then run `tests/Measure-PreviewMemory.ps1`. It uses an isolated settings file and a fake engine. It covers fast preview, twenty theme choices, fades, appearance, colors, fonts, quality, simulated output and errors. It checks actual browser drawing and stops at 900 MB for the process family. Reports stay in `artifacts/memory-checks/`.
-- For a separately approved visual check, build that project with `-p:PreviewCapture=true`, then run `tests/Measure-PreviewMemory.ps1 -PreviewCapture`. This opt-in diagnostic DLL uses WebView2's native capture API, without a debugging port. PNGs under `artifacts/memory-checks/ui/` show the complete WebView. The check also reads on-screen canvas bounds and fixture pixels, in light/dark mode, after resizing and with wide, square and portrait frames. The portable app never includes the capture export.
-- After separate owner approval, run the Release x64 `ThermalrightVibeWare.MemoryChecks.exe --startup-check`. It uses a hidden window, isolated settings and a fake client. It checks saved startup output, the real ten-second discovery timer, Stop, failures, exact device/theme selection, and close/reopen settings. No engine or USB backend runs. A 90-second watchdog bounds the check.
-- After separate owner approval, run the Release x64 `ThermalrightVibeWare.MemoryChecks.exe --visibility-check`. It starts minimized and hidden, then checks visible WebView child windows and studio content after startup restore, tray-style hide/restore and minimize/restore. It uses a fake client, isolated settings, preview only and a 30-second watchdog. No engine, sensors or USB backend runs; it can coexist with the installed studio. For PNG evidence, build with `-p:PreviewCapture=true` and add `--preview-capture`; output stays under `artifacts/memory-checks/visibility-*/`.
-- After separate owner approval, run the Release x64 `ThermalrightVibeWare.MemoryChecks.exe --background-check`. A fake client keeps presenting while its preview never replies, the native host is hidden or minimized, and screen rotation runs. Restore must resume the preview; Stop must prevent background output from restarting. Engine and preview work must each remain limited to one in-flight frame. No engine process, sensor, audio or USB backend runs. Settings stay under `artifacts/memory-checks/background-*/`.
-- After separate owner approval, run `ThermalrightVibeWare.MemoryChecks.exe --administrator-check`. The fake host checks pending settings, cancel/error recovery, accepted restart, category/elevated visibility and preview-only arguments. It uses isolated settings with no engine, sensor reader or USB backend.
-- After explicit approval of elevation, run `ThermalrightVibeWare.MemoryChecks.exe --elevation-handoff-check`. The existing memory guard launches an elevated fixture outside the old job. Its replacement waits for the parent to exit, starts its own guard, survives the old guard's cleanup, and records `stage=complete`, the parent ID and `elevated=true` in `elevation-handoff.json` beside the fixture executable. Check that file against the launched parent's ID; the parent exit code alone does not prove the handoff. No engine or hardware provider is created.
-- Use the bundled Windows Python to run `tests/check_worker_memory.py`. It renders 400 synthetic frames through the real worker: twenty themes, light/dark, three sizes, font choices, four JPEG qualities, filters, artwork cache eviction and error recovery. It samples private bytes and stops the worker at 800 MB. It does not read live media or user artwork.
-- After explicit owner approval, run `tests/check_hardware_themes.py` with the bundled Python and `THERMALRIGHT_VIBEWARE_OFFLINE_RENDER_CHECKS=1`. Its 18 offline tests cover missing fields, measured zeroes, GPU identity, physical RAM, bounded real-snapshot history, layout contracts and 180 JPEGs across all ten System themes, three sizes, light/dark and full/partial/empty synthetic data. It does not load the C# reader or access hardware.
-- Build `tests/native/UtfConversionChecks.vcxproj` with the existing C++ v143 tools, then run `artifacts/memory-checks/native/UtfConversionChecks.exe`. It checks Unicode, independent string ownership and 4,000 large UTF round trips with a memory-growth bound.
+- `tests/ThermalrightVibeWare.StudioChecks` checks the shared session with a fake client. It covers output and rotation, deferred startup cancellation, failed-session recovery, settings and palette round trips, and shutdown while a request is held.
+- `tests/ThermalrightVibeWare.LinuxChecks` covers Linux sensor and NVML behavior using offline fixtures.
+- `python -B tests/check_palette.py` checks semantic names, inheritance, light/dark precedence, numeric-series behavior and invalid values.
+- Use the bundled Windows Python for `tests/check_worker_memory.py`. The worker renders 400 synthetic frames with themes, different sizes, font choices, image quality, filters, artwork cache eviction and error recovery. The check samples private bytes and stops the worker at 800 MB.
+- Use the bundled Python with `THERMALRIGHT_VIBEWARE_OFFLINE_RENDER_CHECKS=1` for `tests/check_hardware_themes.py`. It covers missing fields, measured zeroes, GPU identity, physical RAM, history and layouts using synthetic readings.
 
-These are focused local checks. They do not establish long-term memory use, CPU cost, USB operation, ARM64 behavior or a completed security review.
+The retired browser/native bridge fixtures have no entry point in the native
+studios. Window activation, tray restoration, image fit and elevation need
+separately approved native checks. The Windows job-object guard and Linux
+process-family watchdog remain part of the application. Offline checks do not
+measure long desktop sessions or exercise real USB output.
+

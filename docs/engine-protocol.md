@@ -100,7 +100,7 @@ Codex themes read optional local hook activity. The latest twelve observed event
 
 The engine caches that preference. If a separate CLI changes it while the GUI is open, reopen the GUI to pick it up.
 
-The engine resolves Python from `THERMALRIGHT_VIBEWARE_PYTHON`, bundled `python/python.exe`, and requires that file to exist. There is no PATH search. It uses a persistent worker with a twelve-second render deadline. Themes are executable Python, not sandboxed documents.
+On Windows the engine resolves separately installed CPython 3.14.10 or a later 3.14 patch from `THERMALRIGHT_VIBEWARE_PYTHON` or PythonCore registrations and checks its version and architecture. It does not use PATH or a bundled interpreter. The pinned theme modules are loaded in isolation from the application package. It uses a persistent worker with a twelve-second render deadline. Themes are executable Python, not sandboxed documents.
 
 ## CLI
 

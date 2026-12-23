@@ -1,0 +1,51 @@
+<!-- VBWR B
+
+  Project: Thermalright VibeWare
+  Repository: https://github.com/umbertotechnopreneur/thermalright
+  Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
+
+  File: ThermalrightVibeWare.Gtk.csproj
+  Purpose: Builds the native GTK 4 desktop studio for Linux.
+
+  VibeWare: Human intent, AI execution, and plenty of tokens
+  Manifesto: https://umbertogiacobbi.biz/vibeware/manifesto
+
+  Modified with AI: OpenAI Codex; GTK desktop host implementation; 2026-12-02.
+  Human guidance: Umberto Giacobbi; native Linux migration and shared runtime.
+
+  Copyright (c) 2026 Umberto Giacobbi
+  SPDX-License-Identifier: MIT
+
+VBWR E -->
+
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>ThermalrightVibeWare</AssemblyName>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../installer/Version.txt').Trim())</Version>
+    <RootNamespace>ThermalrightVibeWare.GtkDesktop</RootNamespace>
+    <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/WidgetErrorReporting.cs" Link="Diagnostics/WidgetErrorReporting.cs" />
+    <!-- This host constructs GTK widgets directly and does not generate GTK template subclasses. -->
+    <PackageReference Include="GirCore.Gtk-4.0" Version="0.8.1" ExcludeAssets="analyzers" />
+    <PackageReference Include="Serilog" Version="4.4.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <ProjectReference Include="../ThermalrightVibeWare.Studio/ThermalrightVibeWare.Studio.csproj" />
+    <Compile Include="../ThermalrightVibeWare.Core/DiagnosticLog.cs" Link="Diagnostics/DiagnosticLog.cs" />
+    <Compile Include="../ThermalrightVibeWare.Core/LinuxDiagnosticFiles.cs" Link="Diagnostics/LinuxDiagnosticFiles.cs" />
+    <Compile Include="../Shared/VibeWareDiagnostics.cs" Link="Diagnostics/VibeWareDiagnostics.cs" />
+    <Compile Include="../Shared/ProcessMemoryWatchdog.cs" Link="Diagnostics/ProcessMemoryWatchdog.cs" />
+    <Content Include="../ThermalrightVibeWare.Studio/Assets/thermalright-vibeware-icon.png" Link="Assets/thermalright-vibeware.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../ThermalrightVibeWare.Studio/Assets/vibeware-logo.png" Link="Assets/vibeware-logo.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <PropertyGroup>
+    <SentryCredentialTarget>VibeWare/Production/Sentry/thermalright</SentryCredentialTarget>
+    <SentryDsnEnvironment>THERMALRIGHT_SENTRY_DSN</SentryDsnEnvironment>
+  </PropertyGroup>
+  <Import Project="../../scripts/SentryBuild.targets" />
+</Project>

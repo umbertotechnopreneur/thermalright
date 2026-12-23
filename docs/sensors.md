@@ -1,6 +1,7 @@
-# System sensors
 
-On Windows, Thermalright VibeWare builds its CPU, GPU and motherboard reader from
+# Windows system sensors
+
+On Windows, TermalRight VibeWare builds its CPU, GPU and motherboard reader from
 [LibreHardwareMonitor fork e5fa436](https://github.com/umbertotechnopreneur/LibreHardwareMonitor/tree/e5fa436eae6cb9ad5e8693d9909cd81ddf473629).
 This includes the NCT6792D decoder repair and ASRock B550M-ITX/ac source mapping.
 The MPL-2.0 library source is in `third_party/LibreHardwareMonitor`, and distributions
@@ -9,44 +10,41 @@ sensor code and embedded modules match the pinned fork. The GUI and driver insta
 are excluded.
 
 CPU and motherboard temperatures and fan RPM need PawnIO. Its official signed edition
-is available from [pawnio.eu](https://pawnio.eu/). Thermalright VibeWare does not install it.
-The System sidebar shows a brief access status. Expand **Sensor access** for
-registration details and the driver path when available.
-**Open driver folder** reveals that location; it does not execute or allow the driver.
-Registration is not proof that every sensor can be read.
+is available from [pawnio.eu](https://pawnio.eu/). Install it separately.
+Open **Diagnostics** for driver status and the path when available.
+Use **Open driver folder** to see that location and **Sensor Debug** to check
+which sensors provide readings.
 
 GPU readings and physical RAM can remain available without PawnIO. RAM is read with
 Windows' [GlobalMemoryStatusEx](https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-globalmemorystatusex);
 physical totals remain independent of SPD access. Following owner approval, the
 library's RAM/SPD group is enabled. `RAMSPDToolkit-NDD` contains no default driver;
 LibreHardwareMonitor supplies a PawnIO adapter that opens its embedded SMBus
-modules through the existing PawnIO installation. Thermalright VibeWare installs no driver.
+modules through the existing PawnIO installation.
 No values are inferred from load or ACPI thermal zones. Zero RPM is a measured stop;
 an unavailable RPM is a missing reading. Technical motherboard source names remain
 visible when their physical location is unknown.
 
-Thermalright VibeWare requests administrator access on every Windows launch, including sign-in.
+TermalRight VibeWare requests administrator access on every Windows launch, including sign-in.
 Windows asks for approval. If canceled, a popup warns that the app is running without
-administrator rights and some readings may be unavailable. **Sensor access** and
+administrator rights and some readings may be unavailable. **Diagnostics** and
 **Sensor Debug** offer **Reopen as administrator**. Themes run with the app's rights.
 The request keeps the saved display session and tray choice. Elevation does not install a missing
 driver or bypass a Windows security block. Windows ARM64 CPU/motherboard access remains
-disabled pending implementation evidence. A separate [Linux sensor backend](linux-sensors.md)
-provides CLI and stdio diagnostics from kernel interfaces. Coverage depends on
-kernel drivers and access permissions. Linux USB, audio and the complete studio
-are not implemented. macOS has
-no sensor provider.
+disabled. The GTK 4 studio and CLI use the separate [Linux sensor backend](linux-sensors.md)
+to provide diagnostics from kernel interfaces. Coverage depends on kernel drivers and
+access permissions. Linux USB output, audio and media sessions are unavailable.
 
 ## Sensor Debug
 
-Open **Sensor Debug** beside **Themes**, then press **Refresh readings**. The tree
+Open **Sensor Debug** beside **Themes**, then press **Refresh sensors**. The view
 shows collapsed devices and sensor groups. Expand what you need to see subdevices
 and all reported sensor types, including RAM DIMMs and
 timings, voltages, power, temperatures, fan RPM, control percentages,
 physical Ethernet/Wi-Fi, batteries and supported controllers. Current, minimum and maximum values
 come directly from the library. Control percentages are displayed, never changed.
-Sensor rows also expand to show available calibration parameters and defaults,
-with no editing controls. At most 512 calibration parameters are returned.
+Groups show available calibration parameters and defaults as read-only values.
+At most 512 calibration parameters are returned.
 Unknown names and unavailable values are kept. A refresh is manual, cached for one
 second, and limited to 64 devices and 2,048 sensors with an explicit truncation notice.
 
@@ -59,8 +57,7 @@ hidden with a notice. Adapter metadata is cached until the engine restarts.
 `trv sensors --all` reads the same raw schema once without audio or USB. The
 `sensors.debug` JSON-lines request uses the engine's existing sensor reader. No
 network listener is added. Some devices need administrator rights; the header
-shows the privilege level and sample time. The existing System action can reopen
-the studio as administrator. Min/max values describe this reader's lifetime.
+shows the privilege level and sample time. Min/max values describe this reader's lifetime.
 
 The old Open Hardware Monitor/WinRing0 integration has been removed from the source and
 new payload. Microsoft documents the
@@ -104,3 +101,4 @@ positive readings observed there also count for the same session.
 Fan pages keep one running channel visible while the other eligible channels rotate.
 Stopped fans retain their names and zero RPM, with still rotors. A page containing
 only stopped fans can appear only after those channels have actually been active.
+

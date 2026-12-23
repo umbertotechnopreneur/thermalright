@@ -29,14 +29,14 @@ I am Umberto Giacobbi. Thermalright VibeWare is my MIT-licensed holiday hobby pr
 
 ## Product boundaries
 
-- Use .NET 10 and C# for the engine, OpenSilver Modern + Photino for the viewer, and Python/Skia for offscreen themes. Keep versioned JSON-lines stdin/stdout contracts; no listening network port is needed. The webview belongs to the configuration UI, not the panel renderer.
+- Use .NET 10 and C# for the engine, native WinUI 3 and GTK 4 studios, and Python/Skia for offscreen themes. Keep versioned JSON-lines stdin/stdout contracts; no listening network port is needed.
 - Ship portable ZIP folders. Windows x64/ARM64 hardware support is the current implementation; a portable UI build must never be described as working Linux/macOS USB/audio support without those backends and evidence.
 - The owner requested one Windows studio instance, a notification-area icon and explicit Close/Cancel/Minimize choices. Reopening the app restores and centers that instance. `--start-minimized` starts in the tray. The per-user installer registers one Start entry with the product icon and one tray startup entry. The owner explicitly requested USB output at Windows sign-in: `--restore-last-session` starts the saved device and theme in the tray. The owner now requests automatic display output on every Windows launch, restoring the saved device and theme and waiting for that device when needed.
 - On Linux, local compilations build Debug versions and may launch them without installation. CI/CD must prepare an installable Debian `.deb` package. This does not establish Linux USB or audio support. The Windows installer rule below applies only on Windows.
 - Every local Windows compilation must build the current source in Debug, uninstall the previous installed version if present, then install the new version with the normal visible installer, unless the owner specifies otherwise. This is standing authorization for the uninstall and reinstall required by that compilation. Preserve settings and user data. This does not authorize tests or publication.
 - On Windows, request administrator access before opening the studio and its children on every launch, including sign-in. Keep the saved-session and tray arguments across elevation. If approval is canceled or elevation fails, show a clear warning before continuing without administrator rights. Explain the request in setup; do not change UAC, install a driver or claim elevation proves sensor access.
 - Keep the protocol core independent from the UI and CLI. The UI and CLI must not duplicate USB protocol code.
-- Do not add telemetry, network calls, startup registration, sensor polling, or a hardware-monitoring dependency without an explicit request.
+- The owner requested sanitized crash reporting to Sentry enabled by default; document its opt-out. Do not add other telemetry, network calls, startup registration, sensor polling, or a hardware-monitoring dependency without an explicit request.
 - The owner requested local Windows media sessions, read-only per-session volume percentages and VU meters, CPU usage, and existing CPU/GPU sensor providers. Do not add volume setters, sliders, microphone capture, or recording. Keep sampling modest; do not install a sensor driver or monitoring suite. Missing temperatures must remain unavailable, not guessed from ACPI zones.
 - Hide fan channels from theme snapshots until that exact sensor first reports positive RPM in the current engine session. Remember activity by sensor identifier across pages and themes. Once observed, a later measured zero stays visible as a stopped fan; missing values stay absent. Keep Sensor Debug's raw channels unfiltered.
 - Group System details by CPU, GPU, motherboard and physical RAM. Omit individual core/thread rows. Show real voltage/current/power, named temperatures, hotspot and aggregate clocks when available. Make RAM model codes prominent, with an available serial directly below in smaller type. Keep manufacturer, part number, serial, physical slot/bank and SPD index distinct; never guess a slot assignment for identical modules.
@@ -64,7 +64,7 @@ I am Umberto Giacobbi. Thermalright VibeWare is my MIT-licensed holiday hobby pr
 - Keep public notes very short. Use short sentences and common words a child could understand. No slogans or long branding explanations. Put commands and architecture in linked guides.
 - Describe the origin honestly: I made it in a few days during my holiday, frustrated with the existing software, learning from others' public work. Credit those sources. Memory, performance and security checks remain on my list because I have not had time; do not claim them complete or blame their absence on AI.
 - Make the current theme warning easy to see: themes run Python code on the user's computer; for now, download them only from the official repository. Do not imply that this replaces the unfinished security review.
-- Use **TermalRight VibeWare** as the visible product name and **Umberto Giacobbi** as its author. Use `ThermalrightVibeWare` for code identifiers and `thermalright-vibeware` for the GitHub repository. Do not add Edition or Sense to the name. VibeWare alone is the initiative.
+- Use **TermalRight VibeWare** as the visible product name and **Umberto Giacobbi** as its author. Use `ThermalrightVibeWare` for code identifiers and `thermalright` for the GitHub repository. Do not add Edition or Sense to the name. VibeWare alone is the initiative.
 - The owner requested a complete rename, without old-name aliases, settings migrations or backward compatibility. Historical evidence and supplied app captures retain their original names and data. The owner accepts GitHub's automatic redirect when renaming the existing repository.
 - Keep the studio mostly flat. Use spacing and restrained dividers, one tinted color-controls panel, and opaque dropdowns. Keep controls clear in light and dark modes.
 - Use progressive disclosure throughout the studio: keep primary actions and brief status summaries visible; reveal setup instructions, driver paths, diagnostics and advanced options on demand. Do not hide errors or reset settings when details close.
@@ -76,6 +76,8 @@ I am Umberto Giacobbi. Thermalright VibeWare is my MIT-licensed holiday hobby pr
 - The ThermalrightVibeWare name and visual identity are not granted by the MIT license; see `TRADEMARKS.md`.
 
 ## Delivery and validation
+
+- Sign Windows development and distribution executables and installers with Umberto Giacobbi's official personal Certum certificate and a trusted timestamp. Do not use a self-signed or development certificate. Keep the private key outside Git.
 
 - After installation, use the normal installer result. Do not audit installed files, compare payload hashes, inspect registration or run installer checks unless the owner explicitly requests them.
 
