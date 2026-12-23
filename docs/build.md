@@ -9,7 +9,7 @@ Use `scripts/vibeware.ps1` as the console; Linux can use `scripts/vibeware` to p
 
 ## Windows
 
-Sign Windows development and distribution executables and installers with Umberto Giacobbi's official personal Certum certificate and a trusted timestamp. Connect SimplySign Desktop in the current Windows account and set `VIBEWARE_RELEASE_CERTIFICATE_THUMBPRINT` for the build session. Never use a self-signed development certificate.
+Sign Windows development and distribution executables and installers with Umberto Giacobbi's official personal Certum certificate and a trusted timestamp. Connect SimplySign Desktop in the current Windows account and set `VIBEWARE_RELEASE_CERTIFICATE_THUMBPRINT` for the build session.
 
 The Windows studio builds as an unpackaged WinUI 3 app and requires the shared Windows App Runtime matching Windows App SDK 2.6.4. The C++ v143 compiler and Windows SDK build the MSI setup actions. Build prerequisites include PowerShell 7 and Visual Studio C++ tools for the target architecture. Use `scripts/vibeware.ps1 preflight-check` to inspect them.
 
@@ -20,7 +20,9 @@ installer. It keeps the final MSI after a successful install. Settings and perso
 themes stay in their user folders.
 
 ```powershell
-pwsh -NoProfile -File ./scripts/vibeware.ps1 build -Architecture x64 -PrepareImports
+pwsh -NoProfile -File ./scripts/vibeware.ps1 build -Architecture x64 -PrepareImports `
+  -PrerequisiteActionDll $PrerequisiteActionDll `
+  -ExpectedThumbprint $env:VIBEWARE_RELEASE_CERTIFICATE_THUMBPRINT
 ```
 
 `-PrepareImports` explicitly stages NuGet packages, including the WinUI and Windows App SDK dependencies, pinned Python wheels and

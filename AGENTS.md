@@ -77,7 +77,7 @@ I am Umberto Giacobbi. Thermalright VibeWare is my MIT-licensed holiday hobby pr
 
 ## Delivery and validation
 
-- Sign Windows development and distribution executables and installers with Umberto Giacobbi's official personal Certum certificate and a trusted timestamp. Do not use a self-signed or development certificate. Keep the private key outside Git.
+- Sign Windows development and distribution executables and installers with Umberto Giacobbi's official personal Certum certificate and a trusted timestamp. Keep the private key outside Git.
 
 - After installation, use the normal installer result. Do not audit installed files, compare payload hashes, inspect registration or run installer checks unless the owner explicitly requests them.
 

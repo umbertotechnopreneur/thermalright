@@ -90,7 +90,7 @@ foreach ($releasePath in $Path) {
             throw "Connect SimplySign Desktop in this Windows account to use certificate $ExpectedThumbprint."
         }
         if ($storeCertificate.Issuer -notmatch 'Certum' -or $storeCertificate.Subject -notmatch 'Umberto Giacobbi') {
-            throw 'Select Umberto Giacobbi''s personal Certum certificate, not a development or self-signed certificate.'
+            throw 'Select Umberto Giacobbi''s personal Certum certificate.'
         }
         $now = Get-Date
         if ($now -lt $storeCertificate.NotBefore -or $now -gt $storeCertificate.NotAfter) {
