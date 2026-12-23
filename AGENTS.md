@@ -1,10 +1,22 @@
 # Thermalright VibeWare repository instructions
 
-## Owner approval comes first
+<!-- vibe-workspace:common:start -->
+## Shared engineering rules
 
-- During pre-beta development, focus on implementation. Ask the owner before creating or running tests, smoke tests, or physical-device trials. A request to implement, fix, or continue work is not permission to do these.
-- Ask the owner before creating any branch, workspace, checkout, or worktree. Do not infer this permission from a generic implementation or continuation request.
-- Keep current work on the existing branch unless the owner explicitly approves a change of working location.
+- Use English for source, documentation and Git history. Reply in the owner's preferred language. Keep changes focused and preserve unrelated work.
+- Keep `main` and `dev` as the permanent branches. Use a temporary branch for changes to `dev` and squash it after review. Promote `dev` to `main` through a pull request that preserves ancestry. Remove temporary branches after verifying integration. Preserve work already on either permanent branch.
+- Require a pull request for `main` where GitHub supports it. Use zero required reviewer approvals and retain the owner's administrator bypass. Protect `main` and `dev` from force pushes and deletion. Respect required checks and unresolved conversations. Obtain explicit owner authorization for Git delivery.
+- Start or rerun remote CI/CD only when the owner explicitly requests that run. Use `workflow_dispatch` as the only entry event. Reusable workflows may run as part of an explicitly dispatched workflow. Pushes, pull requests, tags, releases, schedules, and ordinary project scripts must never launch CI/CD.
+- Use the smallest requested build scope. Select the project, platform, architecture, and configuration where applicable. Use Debug for local development by default. All-target builds, release publication, and Store packaging require an explicit request.
+- Run builds and tests only with explicit owner authorization, and report what was actually verified. Safe local policy and syntax inspection may verify configuration changes without building or running workflows.
+- Keep artifact retention scoped to the relevant channel and target. Preserve the previous successful set until the replacement is complete. Keep package provenance and checksums where applicable. Published release assets require separate authorization to remove.
+- Keep private business notes, credentials, machine paths, logs and generated output out of Git. Keep temporary output in the project's ignored artifacts directory and remove task-owned intermediates when done.
+- Keep open work in `.github/tasks/todo.md`, reusable lessons in `lessons.md`, durable technical decisions in `memory.md`, and the latest completed activity in `done.md`. Keep records concise and link to their source instead of duplicating it.
+<!-- vibe-workspace:common:end -->
+
+## Physical-device validation
+
+- Ask the owner before creating or running tests, smoke tests, or physical-device trials.
 
 ## Pre-beta development
 
@@ -20,7 +32,6 @@ I am Umberto Giacobbi. Thermalright VibeWare is my MIT-licensed holiday hobby pr
 - Use .NET 10 and C# for the engine, OpenSilver Modern + Photino for the viewer, and Python/Skia for offscreen themes. Keep versioned JSON-lines stdin/stdout contracts; no listening network port is needed. The webview belongs to the configuration UI, not the panel renderer.
 - Ship portable ZIP folders. Windows x64/ARM64 hardware support is the current implementation; a portable UI build must never be described as working Linux/macOS USB/audio support without those backends and evidence.
 - The owner requested one Windows studio instance, a notification-area icon and explicit Close/Cancel/Minimize choices. Reopening the app restores and centers that instance. `--start-minimized` starts in the tray. The per-user installer registers one Start entry with the product icon and one tray startup entry. The owner explicitly requested USB output at Windows sign-in: `--restore-last-session` starts the saved device and theme in the tray. The owner now requests automatic display output on every Windows launch, restoring the saved device and theme and waiting for that device when needed.
-- Make frequent focused checkpoint commits on the existing branch. Do not create a branch or workspace to do this.
 - On Linux, local compilations build Debug versions and may launch them without installation. CI/CD must prepare an installable Debian `.deb` package. This does not establish Linux USB or audio support. The Windows installer rule below applies only on Windows.
 - Every local Windows compilation must build the current source in Debug, uninstall the previous installed version if present, then install the new version with the normal visible installer, unless the owner specifies otherwise. This is standing authorization for the uninstall and reinstall required by that compilation. Preserve settings and user data. This does not authorize tests or publication.
 - On Windows, request administrator access before opening the studio and its children on every launch, including sign-in. Keep the saved-session and tray arguments across elevation. If approval is canceled or elevation fails, show a clear warning before continuing without administrator rights. Explain the request in setup; do not change UAC, install a driver or claim elevation proves sensor access.
@@ -68,10 +79,7 @@ I am Umberto Giacobbi. Thermalright VibeWare is my MIT-licensed holiday hobby pr
 
 - After installation, use the normal installer result. Do not audit installed files, compare payload hashes, inspect registration or run installer checks unless the owner explicitly requests them.
 
-- For owner-authorized documentation-only or repository-instruction-only delivery, commit and push directly to `main` with `[skip ci]`. Do not create a branch or pull request, start CI, or include unrelated local commits.
-- For other changes, keep `main` protected. Stay on the current branch unless the owner approves a new one; merge through reviewed pull requests after required checks pass.
-- For owner-authorized delivery of other changes, create or reuse an open pull request for the current branch. Always assign it to `umbertotechnopreneur` and apply the relevant repository labels.
-- CI priority is Windows, Linux, then macOS. The owner authorizes an administrator override only for a failed, cancelled, unavailable or stalled macOS-only check when Windows, Linux, other required checks and review requirements pass. Preserve protections and report that limitation. This does not authorize starting tests, builds, Git delivery, installation or publication by itself.
+- Assign delivery pull requests to `umbertotechnopreneur` and apply the relevant repository labels.
 - Do not commit credentials, local device paths, captures, logs, `artifacts/`, `bin/`, or `obj/`.
 - Use `artifacts/` for generated output. Preserve unrelated working-tree changes.
 - After every requested build/delivery, clean generated `artifacts/`, `bin/`, `obj/`, `temp/`, `tmp/` and generated web resources inside this repository. Keep only the requested final MSI or Linux DEB under `artifacts/packages/`. Linux Debug launch copies may remain outside the repository, without installation. Do not leave staging folders, ZIPs, build tools, logs or caches behind. Keep installed files and user settings outside the repository intact.

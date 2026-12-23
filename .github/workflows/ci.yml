@@ -2,18 +2,31 @@ name: CI
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Platform and architecture
+        type: choice
+        required: true
+        default: windows-x64
+        options: [windows-x64, windows-arm64, linux-x64, all]
+      run_tests:
+        description: Run tests when explicitly authorized
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: artifact-producer-${{ github.workflow }}
+  group: artifact-producer-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
     name: Windows ${{ matrix.arch }}
+    if: inputs.target != 'linux-x64'
     runs-on: windows-latest
+    timeout-minutes: 45
     env:
       # OpenSilver loads tasks from the staged NuGet tree, which cleanup removes.
       MSBUILDDISABLENODEREUSE: '1'
@@ -21,13 +34,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [x64, ARM64]
+        include: ${{ fromJSON(inputs.target == 'all' && '[{"arch":"x64","label":"windows-x64"},{"arch":"ARM64","label":"windows-arm64"}]' || inputs.target == 'windows-arm64' && '[{"arch":"ARM64","label":"windows-arm64"}]' || '[{"arch":"x64","label":"windows-x64"}]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
       - name: Prepare Windows imports, then build and package
+        env:
+          RUN_TESTS: ${{ inputs.run_tests }}
         shell: pwsh
         run: |
           $architecture = '${{ matrix.arch }}'
@@ -39,11 +54,13 @@ jobs:
           # The vendored LibreHardwareMonitor source follows its upstream formatting.
           dotnet format ThermalrightVibeWare.slnx --verify-no-changes --no-restore --exclude third_party/LibreHardwareMonitor
           if ($LASTEXITCODE -ne 0) { throw 'Format verification failed.' }
-          dotnet build ThermalrightVibeWare.slnx --configuration Release --no-restore --warnaserror -p:Platform=$architecture
-          if ($LASTEXITCODE -ne 0) { throw 'Windows solution build failed.' }
-          if ($architecture -eq 'x64') {
-            dotnet run --project tests/ThermalrightVibeWare.StudioChecks -c Release --no-restore
-            if ($LASTEXITCODE -ne 0) { throw 'Offline studio checks failed.' }
+          if ($env:RUN_TESTS -eq 'true') {
+            dotnet build ThermalrightVibeWare.slnx --configuration Release --no-restore --warnaserror -p:Platform=$architecture
+            if ($LASTEXITCODE -ne 0) { throw 'Windows solution build failed.' }
+            if ($architecture -eq 'x64') {
+              dotnet run --project tests/ThermalrightVibeWare.StudioChecks -c Release --no-restore
+              if ($LASTEXITCODE -ne 0) { throw 'Offline studio checks failed.' }
+            }
           }
           Invoke-Package -Architecture $architecture -Configuration Debug -ImportSession $imports
           $payloads = @(Get-ChildItem -LiteralPath artifacts/staging -Directory)
@@ -51,11 +68,12 @@ jobs:
           ./scripts/build/Build-Msi.ps1 -PayloadPath $payloads[0].FullName -Architecture $architecture -ImportSession $imports
       - uses: actions/upload-artifact@v7
         with:
-          name: ThermalrightVibeWare-win-${{ matrix.arch }}
+          name: vibe--debug--${{ matrix.label }}--package--${{ github.sha }}
           path: |
             artifacts/packages/*.zip
             artifacts/packages/*.msi
           if-no-files-found: error
+          retention-days: 30
       - name: Remove generated Windows files
         if: always()
         shell: pwsh
@@ -67,7 +85,9 @@ jobs:
           finally { ./scripts/maintenance/Clean-BuildOutputs.ps1 }
   linux-ui:
     name: Linux UI and offline model checks
+    if: inputs.run_tests && (inputs.target == 'linux-x64' || inputs.target == 'all')
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -81,7 +101,9 @@ jobs:
         run: dotnet run --project tests/ThermalrightVibeWare.LinuxChecks -c Debug
   linux-deb:
     name: Linux Debian package
+    if: inputs.target == 'linux-x64' || inputs.target == 'all'
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -96,32 +118,37 @@ jobs:
         run: ./scripts/vibeware.ps1 package
       - uses: actions/upload-artifact@v7
         with:
-          name: ThermalrightVibeWare-linux-amd64
+          name: vibe--debug--linux-x64--package--${{ github.sha }}
           path: artifacts/packages/*.deb
           if-no-files-found: error
-  required:
-    name: Build
-    if: always()
-    needs: [build, linux-ui, linux-deb]
-    runs-on: windows-latest
-    steps:
-      - name: Require both Windows builds
-        shell: pwsh
-        run: |
-          if ('${{ needs.build.result }}' -ne 'success' -or '${{ needs.linux-ui.result }}' -ne 'success' -or '${{ needs.linux-deb.result }}' -ne 'success') { throw 'A required Windows or Linux build failed or was cancelled.' }
-
+          retention-days: 30
   retain-artifacts:
-    name: Retain latest successful build artifacts
-    needs: required
+    name: Retain latest artifacts for selected targets
+    needs: [build, linux-ui, linux-deb]
+    if: >-
+      ${{ !cancelled() &&
+        (inputs.target == 'linux-x64' || needs.build.result == 'success') &&
+        ((inputs.target != 'linux-x64' && inputs.target != 'all') || needs.linux-deb.result == 'success') &&
+        (!inputs.run_tests || (inputs.target != 'linux-x64' && inputs.target != 'all') || needs.linux-ui.result == 'success') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       actions: write
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Remove older artifacts from this workflow
+      - name: Remove superseded Actions artifacts
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/retain_latest_artifacts.py
+          TARGET: ${{ inputs.target }}
+          CHANNEL: debug
+        run: |
+          if [ "$TARGET" = all ]; then targets=(windows-x64 windows-arm64 linux-x64); else targets=("$TARGET"); fi
+          names=()
+          for target in "${targets[@]}"; do
+            names+=("vibe--$CHANNEL--$target--package--$GITHUB_SHA")
+          done
+          export EXPECTED_ARTIFACT_NAMES="${names[*]}"
+          python3 .github/scripts/retain_artifacts.py

@@ -61,3 +61,14 @@ support and preferences; the studio remains visible when no indicator host exist
 Linux `launch` uses a transient user service so the studio outlives its build
 console. It requires an active systemd user manager. It installs no service file
 or sign-in entry. The console prints the unit name for local journal diagnostics.
+
+
+## Manual CI
+
+Run **CI** from GitHub Actions and select `windows-x64`, `windows-arm64`, or `linux-x64`.
+Choose `all` to request every supported target. Select `run_tests` only when the
+owner has authorized the offline checks. This workflow packages the chosen
+targets without installing the software or sending data to a device.
+
+Actions retains the new package for each selected target after successful
+packaging. Unselected targets keep their latest packages until expiry.
