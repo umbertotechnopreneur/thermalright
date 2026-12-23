@@ -7,8 +7,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: artifact-producer-${{ github.workflow }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -109,3 +109,19 @@ jobs:
         shell: pwsh
         run: |
           if ('${{ needs.build.result }}' -ne 'success' -or '${{ needs.linux-ui.result }}' -ne 'success' -or '${{ needs.linux-deb.result }}' -ne 'success') { throw 'A required Windows or Linux build failed or was cancelled.' }
+
+  retain-artifacts:
+    name: Retain latest successful build artifacts
+    needs: required
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Remove older artifacts from this workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/retain_latest_artifacts.py
